@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Beamwise</title>
   <meta name="description" content="Free predictive Wi-Fi planner: place access points on a floor plan and see the 2.4 / 5 / 6 GHz signal heatmap instantly, right in your browser.">
-  <meta name="theme-color" content="#161c26">
+  <meta name="theme-color" content="#10223f">
   <meta name="color-scheme" content="dark light">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
@@ -25,6 +25,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/pro.css">
+  <link rel="stylesheet" href="css/skin.css">
 </head>
 <body>
   <header class="topbar">
@@ -32,6 +33,7 @@
       <img src="icons/favicon.svg" width="26" height="26" alt="">
       <span>Beam<b>wise</b></span>
     </div>
+    <button type="button" id="btnCmd" class="cmd-btn" data-i18n-title="cmdSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span data-i18n="cmdSearch"></span><kbd>Ctrl K</kbd></button>
     <button id="btnMenu" class="menu-btn" aria-expanded="false" aria-controls="actions" data-i18n-title="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span data-i18n="menu"></span></button>
     <div class="actions" id="actions">
       <details class="filemenu" id="fileMenu">
@@ -132,6 +134,8 @@
         <div class="btn-row2">
           <button class="btn" data-open="aptable" data-i18n="apTableTitle"></button>
           <button class="btn" data-open="bom" data-i18n="bomTitle"></button>
+          <button class="btn" id="btnPin" data-i18n="cmpPin"></button>
+          <button class="btn" id="btnCompare" data-i18n="cmpOpen"></button>
         </div>
       </section>
 
@@ -235,6 +239,7 @@
   <script src="js/cad.js"></script>
   <script src="js/templates.js"></script>
   <script src="js/notes.js"></script>
+  <script src="js/instruments.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -50,9 +50,14 @@ On iPhone, iPad and Android the top-bar actions move into a **Menu** button (als
     The PDF report, the summary, the Excel file and the ZIP include a 3D picture of each floor (other floors shown as outlines). **PDF report**: choose bands, heatmap views and sections; the report (cover, coverage per floor and band, assumptions, areas, capacity, heatmaps with legends, AP table, walls, calibration, quote) is built in the browser and printed with **Save as PDF**. Nothing is uploaded.
 16. **CAD plans (DXF)**: Import floor plan also takes .dxf. Lines, polylines, arcs, circles and blocks are drawn as the plan, the file's units set the scale, and the layers you pick (wall layers are pre-selected by name) become walls, with double-line walls merged into one centre line. DWG: save as DXF first. For image plans, the Wall tool has **Detect walls from the plan**, which turns thick dark horizontal / vertical strokes into walls (thin lines and text are ignored).
 
+17. **Command search (Ctrl+K)**, or the search box in the top bar: type any tool or command (walls, 5 GHz, PDF, a heatmap view, a language) and press Enter.
+18. **Live readout**: the box at the bottom right of the plan shows the share of the floor that meets the requirement on the band shown, with APs, weak and no-signal areas. It updates while you drag an AP; click it to open Results.
+19. **Compare before / after** (Summary card or Ctrl+K): **Save comparison point**, change the design, then **Compare before / after** for a slider between the two heatmaps and the change in coverage, APs and walls. **Go back to the saved design** restores it (Ctrl+Z undoes that). The comparison point is kept only in memory and is gone when the page is closed or refreshed.
+
 | Shortcut | Action |
 |---|---|
 | V / H / S / W / D / B / X / Z / A / N / R / M / P | Select, Pan, Scale, Wall, Door / window, Boundary, Floor opening, Attenuation zone, AP, Note, Measure, Survey point, Check signal |
+| Ctrl+K | Command search |
 | 3 | 3D view on/off (Esc goes back to 2D) |
 | O | Straight lines on/off (walls and boundaries go only horizontal / vertical; on by default) |
 | Hold Shift while drawing | Flip straight lines for that point (any angle while on, straight while off) |

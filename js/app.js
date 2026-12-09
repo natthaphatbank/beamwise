@@ -107,7 +107,7 @@ function setTheme(th) {
   uiTheme = th === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = uiTheme;
   try { localStorage.setItem("wpth-theme", uiTheme); } catch (e) {}
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", uiTheme === "dark" ? "#161c26" : "#ffffff");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#10223f");
   const b = document.querySelector("#btnTheme");
   if (b) {
     b.title = t(uiTheme === "dark" ? "themeLight" : "themeDark");
@@ -541,18 +541,18 @@ function drawOpening(c, px, w, m) {
 
 // Canvas colours per UI theme. Exports and the AI snapshot always use "light".
 const CANVAS_THEMES = {
-  light: { stage: "#e5e8ee", plan: "#ffffff", grid: "rgba(30,50,90,0.07)", frame: "rgba(30,50,90,0.35)",
-           sel: "#1f5fbf", area: "#0b7fb0", areaFill: "rgba(11,127,176,0.10)", scale: "#c26a00",
-           text: "#1b2333", halo: "rgba(255,255,255,0.95)", wallSel: "rgba(31,95,191,0.35)",
-           selFill: "rgba(31,95,191,0.16)", apTop: "#3d7ae0", apBottom: "#1b4fa8",
-           tagBg: "rgba(255,255,255,0.94)", tagLine: "#c3cad6", tagMuted: "#5b6880",
-           rulerBg: "#f7f8fa", rulerPlan: "#ffffff", rulerTick: "#9aa5b6", rulerText: "#5b6880", rulerLine: "#c3cad6" },
-  dark:  { stage: "#0b0f15", plan: "#141a24", grid: "rgba(160,180,210,0.08)", frame: "rgba(160,180,210,0.35)",
-           sel: "#4f8ff7", area: "#3cc8f0", areaFill: "rgba(60,200,240,0.10)", scale: "#e0a23a",
-           text: "#ffffff", halo: "rgba(11,15,21,0.9)", wallSel: "rgba(79,143,247,0.45)",
-           selFill: "rgba(79,143,247,0.22)", apTop: "#4f8ff7", apBottom: "#2559b8",
-           tagBg: "rgba(18,24,34,0.92)", tagLine: "#3a4556", tagMuted: "#95a2b5",
-           rulerBg: "#161c26", rulerPlan: "#1d2532", rulerTick: "#5d6a7e", rulerText: "#95a2b5", rulerLine: "#2a3442" },
+  light: { stage: "#dde4ee", plan: "#ffffff", grid: "rgba(16,34,63,0.07)", frame: "rgba(16,34,63,0.35)",
+           sel: "#c98a00", area: "#0b7fb0", areaFill: "rgba(11,127,176,0.10)", scale: "#0a7f55",
+           text: "#10223f", halo: "rgba(255,255,255,0.95)", wallSel: "rgba(201,138,0,0.40)",
+           selFill: "rgba(255,197,61,0.20)", apTop: "#24508f", apBottom: "#10223f",
+           tagBg: "rgba(255,255,255,0.94)", tagLine: "#bccadb", tagMuted: "#4f6283",
+           rulerBg: "#f3f6fa", rulerPlan: "#ffffff", rulerTick: "#94a3ba", rulerText: "#4f6283", rulerLine: "#bccadb" },
+  dark:  { stage: "#091527", plan: "#0f2039", grid: "rgba(146,166,196,0.08)", frame: "rgba(146,166,196,0.35)",
+           sel: "#ffc53d", area: "#3cc8f0", areaFill: "rgba(60,200,240,0.10)", scale: "#2ee59d",
+           text: "#ffffff", halo: "rgba(9,21,39,0.9)", wallSel: "rgba(255,197,61,0.45)",
+           selFill: "rgba(255,197,61,0.18)", apTop: "#3a6fc4", apBottom: "#163a78",
+           tagBg: "rgba(13,28,51,0.94)", tagLine: "#2f4a72", tagMuted: "#92a6c4",
+           rulerBg: "#11223d", rulerPlan: "#17294a", rulerTick: "#557096", rulerText: "#92a6c4", rulerLine: "#213759" },
 };
 let P = CANVAS_THEMES.light;
 // Round drag handle: white fill with a coloured ring.
@@ -2264,6 +2264,7 @@ function renderStats() {
   if (!$("#viewDock").hidden) renderLegend();
   $("#stScale").textContent = project.scaleSet || !project.plan.image
     ? `1 m = ${(1 / project.mPerPx).toFixed(1)} px` : t("noScale");
+  BwI.renderHud();
 }
 
 // Capacity on the band shown: total devices, busiest AP, overloaded APs.
@@ -2798,6 +2799,9 @@ $("#btnTemplates").addEventListener("click", () => { View3D.close(); openTemplat
 function pickPlan() { if (project.floors.length > 1 && !floorHasWork(project)) $("#filePlan").click(); else guardUnsaved(() => $("#filePlan").click()); }
 $("#btnPlan").addEventListener("click", pickPlan);
 $("#btnHelp").addEventListener("click", showWelcome);
+$("#btnCmd").addEventListener("click", () => BwI.openPalette());
+$("#btnPin").addEventListener("click", () => BwI.savePin());
+$("#btnCompare").addEventListener("click", () => BwI.openCompare());
 $("#btnTheme").addEventListener("click", () => setTheme(uiTheme === "dark" ? "light" : "dark"));
 $("#filePlan").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadPlanFile(f); e.target.value = ""; });
 $("#btnOpen").addEventListener("click", () => guardUnsaved(() => $("#fileOpen").click()));

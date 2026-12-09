@@ -1,45 +1,64 @@
+/* IBM Plex Sans Thai (SIL OFL 1.1, fonts/LICENSE-OFL.txt): bundled, never loaded from the network */
+@font-face { font-family: "Plex Thai"; font-weight: 400; font-display: swap; src: url(../fonts/plex-thai-thai-400.woff2) format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 500; font-display: swap; src: url(../fonts/plex-thai-thai-500.woff2) format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 600; font-display: swap; src: url(../fonts/plex-thai-thai-600.woff2) format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 700; font-display: swap; src: url(../fonts/plex-thai-thai-700.woff2) format("woff2"); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: "Plex Thai"; font-weight: 400; font-display: swap; src: url(../fonts/plex-thai-latin-400.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Plex Thai"; font-weight: 500; font-display: swap; src: url(../fonts/plex-thai-latin-500.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Plex Thai"; font-weight: 600; font-display: swap; src: url(../fonts/plex-thai-latin-600.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Plex Thai"; font-weight: 700; font-display: swap; src: url(../fonts/plex-thai-latin-700.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+/* Palette from the logo: harbour navy (the faceplate), signal mint (what is live / active),
+   marker amber (what is selected). Light theme keeps the navy faceplate in the top bar. */
 :root {
-  --bg: #f3f5f8;
+  --navy: #10223f;
+  --mint: #2ee59d;
+  --amber: #ffc53d;
+  --bg: #e8edf4;
   --panel: #ffffff;
-  --panel-2: #f7f8fa;
+  --panel-2: #f3f6fa;
   --input: #ffffff;
-  --line: #d8dde6;
-  --line-strong: #c3cad6;
-  --text: #1b2333;
-  --muted: #5b6880;
-  --accent: #1f5fbf;
-  --accent-2: #174a96;
-  --accent-soft: #e8f0fb;
+  --line: #d5dde8;
+  --line-strong: #bccadb;
+  --text: #10223f;
+  --muted: #4f6283;
+  --accent: #0a7f55;
+  --accent-2: #07663f;
+  --accent-soft: #dcf5ea;
+  --accent-border: #9edcc1;
+  --on-accent: #ffffff;
+  --mark: #b7820a;
   --danger: #c0392b;
-  --good: #1e7e34;
-  --warn: #a86400;
-  --stage: #e5e8ee;
-  --accent-border: #b9cdee;
+  --good: #11804f;
+  --warn: #9a6400;
+  --stage: #dde4ee;
   --danger-soft: #fdf1f0;
-  --overlay: rgba(15, 23, 42, .45);
-  --radius: 6px;
-  font-family: "Segoe UI", "Leelawadee UI", "Noto Sans Thai", "Noto Sans Lao", "Myanmar Text", "Noto Sans Myanmar", "Microsoft YaHei", "PingFang SC", "Yu Gothic UI", "Malgun Gothic", "Apple SD Gothic Neo", Tahoma, system-ui, sans-serif;
+  --overlay: rgba(10, 22, 42, .5);
+  --radius: 7px;
+  font-family: "Plex Thai", "Segoe UI", "Leelawadee UI", "Noto Sans Thai", "Noto Sans Lao", "Myanmar Text", "Noto Sans Myanmar", "Microsoft YaHei", "PingFang SC", "Yu Gothic UI", "Malgun Gothic", "Apple SD Gothic Neo", Tahoma, system-ui, sans-serif;
   color-scheme: light;
 }
 :root[data-theme="dark"] {
-  --bg: #0f141c;
-  --panel: #161c26;
-  --panel-2: #1b2330;
-  --input: #10161f;
-  --line: #2a3442;
-  --line-strong: #3a4556;
-  --text: #e3e8ef;
-  --muted: #95a2b5;
-  --accent: #3b7be0;
-  --accent-2: #2f69c4;
-  --accent-soft: #1c2b44;
-  --accent-border: #2f4a75;
-  --danger: #ef6b62;
-  --danger-soft: #3a2024;
-  --good: #3fae68;
-  --warn: #e0a23a;
-  --stage: #0b0f15;
-  --overlay: rgba(3, 6, 12, .7);
+  --bg: #0c1a30;
+  --panel: #11223d;
+  --panel-2: #162a49;
+  --input: #0d1c33;
+  --line: #213759;
+  --line-strong: #2f4a72;
+  --text: #e7eef8;
+  --muted: #92a6c4;
+  --accent: #2ee59d;
+  --accent-2: #5ef0b5;
+  --accent-soft: rgba(46, 229, 157, .13);
+  --accent-border: rgba(46, 229, 157, .45);
+  --on-accent: #062a1c;
+  --mark: #ffc53d;
+  --danger: #ff7a6e;
+  --danger-soft: #3a1f2a;
+  --good: #2ee59d;
+  --warn: #ffc53d;
+  --stage: #091527;
+  --overlay: rgba(3, 9, 20, .72);
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -60,7 +79,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .actions .vsep { width: 1px; height: 22px; background: var(--line); margin: 0 4px; }
 .actions button { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 6px 12px; cursor: pointer; font-weight: 500; }
 .actions button:hover { background: var(--panel-2); border-color: var(--accent); }
-.actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.actions button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .actions button.primary-outline { border-color: var(--accent); color: var(--accent); font-weight: 600; }
 .actions button.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
 .actions .icon-btn { padding: 0; width: 32px; height: 32px; display: grid; place-items: center; }
@@ -84,7 +103,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .tools button { width: 60px; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 4px 2px; background: transparent; border: 1px solid transparent; border-radius: var(--radius); cursor: pointer; color: var(--muted); }
 .tools button:hover { background: var(--panel-2); color: var(--text); }
 .tools button.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-:root[data-theme="dark"] .tools button.active, :root[data-theme="dark"] .mat-list button.active { color: #8fb6ff; }
+:root[data-theme="dark"] .tools button.active, :root[data-theme="dark"] .mat-list button.active { color: var(--accent); }
 .tools svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
 .tools .tl { font-size: 10.5px; line-height: 1.15; max-width: 58px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tools .sep { width: 40px; height: 1px; background: var(--line); margin: 6px 0; }
@@ -93,7 +112,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 #canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 .hint { position: absolute; left: 50%; top: 34px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 2px 8px rgba(20, 30, 50, .10); padding: 7px 14px; color: var(--text); pointer-events: none; white-space: nowrap; max-width: 90%; overflow: hidden; text-overflow: ellipsis; transition: opacity .6s; }
 .hint:empty { display: none; }
-.finish-wall { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--accent); color: #fff; border: 0; border-radius: var(--radius); padding: 9px 20px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(20, 30, 50, .22); }
+.finish-wall { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); background: var(--accent); color: var(--on-accent); border: 0; border-radius: var(--radius); padding: 9px 20px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 14px rgba(20, 30, 50, .22); }
 .finish-wall:hover { background: var(--accent-2); }
 .ortho-btn { position: absolute; left: 12px; bottom: 16px; display: flex; align-items: center; gap: 8px; background: var(--panel); color: var(--muted); border: 1px solid var(--line-strong); border-radius: 999px; padding: 7px 14px 7px 10px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 10px rgba(20, 30, 50, .18); }
 .ortho-btn::before { content: ""; width: 26px; height: 15px; border-radius: 999px; background: var(--line-strong); box-shadow: inset 0 0 0 2px var(--panel); transition: background .15s; }
@@ -119,13 +138,13 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .seg { display: flex; border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; }
 .seg button { background: var(--input); border: 0; padding: 5px 10px; cursor: pointer; color: var(--muted); }
 .seg button + button { border-left: 1px solid var(--line-strong); }
-.seg button.active { background: var(--accent); color: #fff; }
+.seg button.active { background: var(--accent); color: var(--on-accent); }
 .btn { width: 100%; margin-top: 8px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 7px; cursor: pointer; font-weight: 500; }
 .btn:hover { background: var(--panel-2); border-color: var(--accent); }
 .btn:disabled { opacity: .55; cursor: progress; }
 .btn.danger { color: var(--danger); }
 .btn.danger:hover { border-color: var(--danger); background: var(--danger-soft); }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
 .empty { color: var(--muted); line-height: 1.55; margin: 0; }
 .unit { color: var(--muted); font-size: 11.5px; line-height: 1.5; }
@@ -196,7 +215,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .modal .btns.inline { flex-direction: row; justify-content: flex-end; }
 .modal .btns button { background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 9px 14px; cursor: pointer; font-weight: 500; }
 .modal .btns button:hover { border-color: var(--accent); background: var(--panel-2); }
-.modal .btns button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.modal .btns button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 .modal .btns button.primary:hover { background: var(--accent-2); }
 .modal .btns button.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
 .modal .field { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 6px; }
@@ -228,7 +247,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
   .status { gap: 10px; padding-bottom: max(5px, env(safe-area-inset-bottom)); }
   #stCursor { display: none; }
 }
-.update-bar { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 60; padding: 10px 18px; border-radius: 999px; border: 0; background: var(--accent); color: #fff; font: inherit; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; max-width: calc(100vw - 32px); }
+.update-bar { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); z-index: 60; padding: 10px 18px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,.3); cursor: pointer; max-width: calc(100vw - 32px); }
 
 /* shortcuts card */
 .keys { display: grid; grid-template-columns: minmax(0, 38%) 1fr; gap: 7px 10px; margin: 0; align-items: baseline; }
@@ -251,7 +270,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .v3-bar button, .v3-bar label { display: flex; align-items: center; gap: 8px; background: var(--panel); color: var(--text); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 6px 12px; font-weight: 500; box-shadow: 0 2px 10px rgba(20, 30, 50, .16); }
 .v3-bar button { cursor: pointer; }
 .v3-bar button:hover { border-color: var(--accent); }
-.v3-bar .v3-back { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+.v3-bar .v3-back { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
 .v3-bar .v3-back:hover { background: var(--accent-2); }
 .v3-h input { width: 110px; accent-color: var(--accent); }
 .v3-h output { min-width: 44px; font-variant-numeric: tabular-nums; color: var(--muted); }
@@ -259,7 +278,7 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .v3-chk input { accent-color: var(--accent); margin: 0; }
 .v3-help { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 5px 14px; font-size: 12px; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 #btnView3d.active { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-:root[data-theme="dark"] #btnView3d.active { color: #8fb6ff; }
+:root[data-theme="dark"] #btnView3d.active { color: var(--accent); }
 @media (max-width: 820px) {
   .v3-bar { left: 8px; right: 8px; top: 8px; gap: 6px; }
   .v3-bar button, .v3-bar label { padding: 6px 9px; }
