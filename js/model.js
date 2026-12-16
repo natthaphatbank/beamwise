@@ -834,7 +834,13 @@ function buildingBox(project) {
   return { x0, y0, x1, y1 };
 }
 
-// Signal colour scale (dBm -> rgb). Below minDbm is transparent.
+// Where weak signal must stay visible: the building once a boundary or walls say where it is.
+// Null on a bare plan, where only the reach of the signal is drawn.
+function solidHeatBox(project) {
+  return projectAreas(project).length || project.walls.length ? buildingBox(project) : null;
+}
+
+// Signal colour scale (dBm -> rgb).
 const SIGNAL_STOPS = [
   { db: -55, rgb: [0, 200, 120],  key: "sGood",  label: "≥ -55" },
   { db: -60, rgb: [70, 210, 80],  key: "sGood2", label: "-60" },
@@ -856,17 +862,22 @@ function signalColor(db) {
   return s[s.length - 1].rgb;
 }
 
-function heatmapToCanvas(heat, minDbm) {
+// Inside `solid` (see solidHeatBox) every spot keeps its full colour, so a dead spot is red and
+// never looks like blank paper. Outside, signal fades out towards minDbm and is clear below it.
+function heatmapToCanvas(heat, minDbm, solid = null) {
   const cv = document.createElement("canvas");
   cv.width = heat.cols; cv.height = heat.rows;
   const ctx = cv.getContext("2d");
   const img = ctx.createImageData(heat.cols, heat.rows);
   for (let i = 0; i < heat.data.length; i++) {
     const db = heat.data[i];
-    if (db < minDbm) continue;
+    if (!Number.isFinite(db)) continue;               // no radio on this band at all
+    const x = (i % heat.cols + 0.5) * heat.cell, y = (Math.floor(i / heat.cols) + 0.5) * heat.cell;
+    const inside = solid && x >= solid.x0 && x <= solid.x1 && y >= solid.y0 && y <= solid.y1;
+    if (!inside && db < minDbm) continue;
     const [r, g, b] = signalColor(db);
     // fade out over the last 5 dB above the threshold for a soft edge
-    const a = Math.min(1, (db - minDbm) / 5);
+    const a = inside ? 1 : Math.min(1, (db - minDbm) / 5);
     img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = Math.round(255 * a);
   }
   ctx.putImageData(img, 0, 0);

@@ -278,7 +278,7 @@ function updateHeat() {
   const cell = Math.max(2, Math.max(W, H) / target);
   viewGrids = computeViewGrids(project, project.settings.band, cell, view);
   heat = viewGrids.best;
-  heatCanvas = view === "signal" ? heatmapToCanvas(heat, effMinDbm()) : viewToCanvas(viewGrids, view, effMinDbm());
+  heatCanvas = view === "signal" ? heatmapToCanvas(heat, effMinDbm(), solidHeatBox(project)) : viewToCanvas(viewGrids, view, effMinDbm());
   heatAreaIdx = projectAreas(project).length ? areaIndexGrid(project, heat) : null;
   heatReq = heatAreaIdx && projectAreas(project).some(a => a.req !== "auto" && a.req != null)
     ? reqGrid(project, heat, reqDbm(), +project.settings.margin || 0, heatAreaIdx) : null;
