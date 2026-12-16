@@ -56,7 +56,7 @@ const BwI = (() => {
     hud.title = t("hudTitle");
     const pct = v => Math.round(v * 100);
     const meet = pct(s.meet), none = pct(s.none), weak = Math.max(0, 100 - meet - none);
-    hud.className = "hud " + (s.meet >= 0.95 ? "good" : s.meet >= 0.8 ? "warn" : "bad");
+    hud.className = "hud " + (s.meet >= 0.95 ? "good" : s.meet >= 0.8 ? "warn" : "bad") + (scaleIsSet() ? "" : " above-note");
     const lit = Math.round(s.meet * 20);
     const p = pinFor();
     let pinRow = "";

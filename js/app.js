@@ -850,19 +850,19 @@ function drawRulers(c) {
 // Map-style scale bar: alternating black / white blocks, "0 … N m", and whether the scale was measured.
 // (x, y) = bottom-right corner in the context's current units; pxPerM = those units per metre.
 const scaleIsSet = () => project.scaleSet || !project.plan.image;   // blank grid plans are drawn to scale
-function drawScaleBar(c, x, y, pxPerM, { u = 1, theme = P, maxW = 160 } = {}) {
+function drawScaleBar(c, x, y, pxPerM, { u = 1, theme = P, maxW = 160, compact = false } = {}) {
   const lenM = niceStep(maxW * 0.45 / pxPerM);
   let n = lenM;                                       // largest nice length that fits maxW
   for (const s of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]) if (s * pxPerM <= maxW && s >= lenM) n = s;
   if (n * pxPerM > maxW) n = lenM;
   const segs = String(n)[0] === "2" ? 4 : 5, w = n * pxPerM, bh = 6 * u;
   const fmt = v => (Math.round(v * 100) / 100).toString();
-  const set = scaleIsSet();
-  const note = set ? `1 m = ${(1 / project.mPerPx).toFixed(1)} px` : t("scaleEstimate");
+  const set = scaleIsSet(), bare = compact && set;    // on screen the status bar already says "1 m = … px"
+  const note = bare ? "" : set ? `1 m = ${(1 / project.mPerPx).toFixed(1)} px` : t("scaleEstimate");
   c.save();
   c.font = `600 ${11 * u}px "Segoe UI", "Leelawadee UI", sans-serif`;
   const noteW = c.measureText(note).width;
-  const boxW = Math.max(w + 22 * u, noteW + 16 * u), boxH = 44 * u;
+  const boxW = Math.max(w + 22 * u, noteW + 16 * u), boxH = (bare ? 30 : 44) * u;
   const bx = x - boxW, by = y - boxH;
   c.fillStyle = theme.tagBg; c.strokeStyle = set ? theme.tagLine : "#e0a23a"; c.lineWidth = u;
   roundRect(c, bx, by, boxW, boxH, 5 * u); c.fill(); c.stroke();
@@ -898,7 +898,7 @@ function draw() {
   drawScene(ctx, 1 / view.s);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (rulersOn()) drawRulers(ctx);
-  drawScaleBar(ctx, canvas.clientWidth - 12, canvas.clientHeight - 12, view.s / project.mPerPx);
+  drawScaleBar(ctx, canvas.clientWidth - 12, canvas.clientHeight - 12, view.s / project.mPerPx, { maxW: 120, compact: true });
 }
 
 // ---------- hit testing & snapping ----------

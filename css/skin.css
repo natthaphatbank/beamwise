@@ -88,26 +88,27 @@ body { font-size: 13px; font-feature-settings: "tnum" 0; }
 .seg button.active { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 /* ---------- live readout on the plan (the HUD) ---------- */
-.hud { position: absolute; right: 12px; bottom: 58px; z-index: 4; width: 236px; padding: 12px 14px 11px;
+.hud { position: absolute; right: 12px; bottom: 48px; z-index: 4; width: 178px; padding: 8px 10px;
   background: var(--panel);
-  background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line-strong); border-radius: 12px;
-  box-shadow: 0 8px 28px rgba(4, 12, 26, .32); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line-strong); border-radius: 9px;
+  box-shadow: 0 4px 14px rgba(4, 12, 26, .26); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+.hud.above-note { bottom: 62px; }       /* the scale bar is taller while it says the scale is only a guess */
 .hud:hover { border-color: var(--accent-border); }
-.hud-top { display: flex; align-items: baseline; gap: 8px; }
-.hud-big { font-size: 38px; line-height: 1; font-weight: 700; letter-spacing: -.03em; }
-.hud-big small { font-size: 18px; font-weight: 600; margin-left: 1px; }
-.hud-cap { font-size: 12px; line-height: 1.3; color: var(--muted); }
-.hud-meter { display: grid; grid-template-columns: repeat(20, 1fr); gap: 2px; margin: 10px 0 10px; }
-.hud-meter i { height: 9px; border-radius: 1.5px; background: var(--line); }
+.hud-top { display: flex; align-items: center; gap: 7px; }
+.hud-big { font-size: 22px; line-height: 1; font-weight: 700; letter-spacing: -.03em; }
+.hud-big small { font-size: 12px; font-weight: 600; margin-left: 1px; }
+.hud-cap { font-size: 10.5px; line-height: 1.25; color: var(--muted); }
+.hud-meter { display: grid; grid-template-columns: repeat(20, 1fr); gap: 1.5px; margin: 6px 0; }
+.hud-meter i { height: 4px; border-radius: 1px; background: var(--line); }
 .hud-meter i.on { background: var(--hud-c, var(--accent)); }
 .hud.good { --hud-c: var(--good); } .hud.warn { --hud-c: var(--warn); } .hud.bad { --hud-c: var(--danger); }
 .hud .hud-big { color: var(--hud-c, var(--text)); }
-.hud-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.hud-row div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.hud-row b { font-size: 15px; font-weight: 600; }
-.hud-row span { font-size: 11px; line-height: 1.3; color: var(--muted); }
-.hud-pin { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
+.hud-row { display: flex; justify-content: space-between; gap: 6px; }
+.hud-row div { display: flex; flex-direction: column; min-width: 0; }
+.hud-row b { font-size: 12px; line-height: 1.3; font-weight: 600; }
+.hud-row span { font-size: 10px; line-height: 1.3; color: var(--muted); }
+.hud-pin { margin-top: 5px; padding-top: 5px; border-top: 1px solid var(--line); font-size: 10.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; }
 .hud-pin b { font-weight: 600; }
 .hud-pin .up { color: var(--good); } .hud-pin .down { color: var(--danger); }
 .hud.folded { width: auto; padding: 7px 12px; }
@@ -115,7 +116,7 @@ body { font-size: 13px; font-feature-settings: "tnum" 0; }
 .hud.folded .hud-big { font-size: 20px; } .hud.folded .hud-big small { font-size: 12px; }
 .stage:has(.view3d:not([hidden])) .hud { display: none; }
 @media (max-width: 820px), (max-height: 500px) {
-  .hud { right: 8px; bottom: 50px; width: auto; padding: 7px 11px; }
+  .hud { right: 8px; width: auto; padding: 7px 11px; }
   .hud .hud-meter, .hud .hud-row, .hud .hud-pin, .hud .hud-cap { display: none; }
   .hud .hud-big { font-size: 20px; } .hud .hud-big small { font-size: 12px; }
 }
