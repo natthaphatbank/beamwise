@@ -184,6 +184,7 @@ Object.assign(I18N.ko, {
 // layout (v3)
 Object.assign(I18N.ko, {
   fileMenu: "파일",
+  loadTitle: "파일 불러오는 중", loadFail: "파일을 열 수 없습니다", loadRead: "파일 읽는 중…", loadProject: "프로젝트 여는 중…", loadHeat: "신호 계산 중…", loadPlanPrep: "평면도 준비 중…",
   advanced: "고급 설정", panelBack: "개요", tabResults: "결과",
   tabSettings: "설정",
   tabAi: "AI 도우미",

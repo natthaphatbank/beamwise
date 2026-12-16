@@ -184,6 +184,7 @@ Object.assign(I18N.my, {
 // layout (v3)
 Object.assign(I18N.my, {
   fileMenu: "ဖိုင်",
+  loadTitle: "ဖိုင် ဖွင့်နေသည်", loadFail: "ဖိုင်ကို ဖွင့်၍မရပါ", loadRead: "ဖိုင် ဖတ်နေသည်…", loadProject: "ပရောဂျက် ဖွင့်နေသည်…", loadHeat: "အချက်ပြ တွက်ချက်နေသည်…", loadPlanPrep: "အဆောက်အအုံပုံစံ ပြင်ဆင်နေသည်…",
   advanced: "အဆင့်မြင့် ဆက်တင်များ", panelBack: "ခြုံငုံကြည့်ရန်", tabResults: "ရလဒ်",
   tabSettings: "ဆက်တင်",
   tabAi: "AI အကူ",

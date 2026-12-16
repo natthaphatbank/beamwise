@@ -47,14 +47,18 @@ function askPdfPage(count) {
   });
 }
 
-async function loadPdfPlan(file) {
-  flash(t("pdfLoading"));
+// One page of a PDF as a PNG blob, or null when the user picks no page. Runs inside withLoading().
+async function pdfPlanImage(file) {
   try {
     const lib = await loadPdfJs();
+    const bytes = new Uint8Array(await readWithProgress(file, "bytes", 0.2));
+    await loadingStep(t("pdfLoading"), 0.25);
     // isEvalSupported: false closes CVE-2024-4367 (a crafted PDF font could run code in this page).
-    const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
-    const pageNo = doc.numPages > 1 ? await askPdfPage(doc.numPages) : 1;
-    if (!pageNo) { flash(""); return; }
+    const doc = await lib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+    let pageNo = 1;
+    if (doc.numPages > 1) { loadingPause(); pageNo = await askPdfPage(doc.numPages); }
+    if (!pageNo) { doc.destroy(); return null; }
+    await loadingStep(t("pdfLoading"), 0.35);
     const page = await doc.getPage(pageNo);
     const base = page.getViewport({ scale: 1 });
     const scale = Math.min(8, PDF_RENDER_LONG_SIDE / Math.max(base.width, base.height));
@@ -65,11 +69,12 @@ async function loadPdfPlan(file) {
     c.fillStyle = "#fff"; c.fillRect(0, 0, cv.width, cv.height);      // PDF pages are transparent
     await page.render({ canvasContext: c, viewport: vp }).promise;
     doc.destroy();
+    await loadingStep(t("loadPlanPrep"), 0.5);
     const blob = await new Promise(r => cv.toBlob(r, "image/png"));
     if (!blob) throw new Error("render failed");
-    loadPlanFile(blob);
+    return blob;
   } catch (err) {
     console.warn(err);
-    flash(err && err.name === "PasswordException" ? t("pdfPassword") : t("pdfError"));
+    throw loadError(err && err.name === "PasswordException" ? t("pdfPassword") : t("pdfError"));
   }
 }

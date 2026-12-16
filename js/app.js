@@ -2714,12 +2714,36 @@ function loadProjectData(data) {
   }).then(() => { View3D.reset(); renderSettings(); fit(); changed(); markSaved(); });
 }
 
-// Downscale big floor plans so the heatmap stays fast and the project file stays small.
-function loadPlanFile(file) {
-  if (isPdfFile(file)) { loadPdfPlan(file); return; }
-  if (isDxfFile(file)) { loadDxfPlan(file); return; }
+// Open a saved project file, with the progress window.
+async function openProjectFile(file) {
+  const done = await withLoading(file.name, async () => {
+    const txt = await readWithProgress(file, "text", 0.4);
+    await loadingStep(t("loadProject"), 0.45);
+    const data = JSON.parse(txt);
+    await loadingStep(t("loadProject"), 0.65);
+    await loadProjectData(data);
+    await loadingStep(t("loadHeat"), 0.85);           // the first frame computes the heatmap
+  });
+  if (done) flash(t("loaded"));
+}
+
+const loadImage = src => new Promise((res, rej) => {
   const img = new Image();
-  img.onload = () => {
+  img.onload = () => res(img);
+  img.onerror = () => rej(loadError(t("badFile")));
+  img.src = src;
+});
+
+// Floor plan file (image, PDF or DXF), with the progress window.
+// Downscale big floor plans so the heatmap stays fast and the project file stays small.
+async function loadPlanFile(file) {
+  if (isDxfFile(file)) { await loadDxfPlan(file); return; }
+  const done = await withLoading(file.name, async () => {
+    let src = file;
+    if (isPdfFile(file)) { src = await pdfPlanImage(file); if (!src) return false; }   // no page picked
+    await loadingStep(t("loadPlanPrep"), 0.6);
+    const url = URL.createObjectURL(src);
+    const img = await loadImage(url).finally(() => URL.revokeObjectURL(url));
     const MAX = 3000;
     const k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
@@ -2727,28 +2751,24 @@ function loadPlanFile(file) {
     const c = cv.getContext("2d");
     c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);     // transparent PNG -> white
     c.drawImage(img, 0, 0, w, h);
-    URL.revokeObjectURL(img.src);
+    await loadingStep(t("loadPlanPrep"), 0.75);
     const dataUrl = cv.toDataURL("image/jpeg", 0.88);
-    const plan = new Image();
-    plan.onload = () => {
-      // keep the old metres-per-pixel ratio meaningful: assume the long side is ~30 m until the user sets scale
-      project.plan = { image: dataUrl, width: w, height: h };
-      project.mPerPx = 30 / Math.max(w, h);
-      project.scaleSet = false;
-      project.walls = []; project.aps = []; project.areas = []; project.attens = []; project.openings = []; project.notes = []; project.survey = []; project.calib = null;
-      undoStack = []; redoStack = [];
-      selection = null;
-      planImg = plan; clearProbes();
-      floorImgs.set(project.floors[project.floorIdx].id, plan);
-      View3D.reset();
-      fit(); changed();
-      setTool("scale");
-      flash(t("planLoaded"));
-    };
-    plan.src = dataUrl;
-  };
-  img.onerror = () => flash(t("badFile"));
-  img.src = URL.createObjectURL(file);
+    const plan = await loadImage(dataUrl);
+    // keep the old metres-per-pixel ratio meaningful: assume the long side is ~30 m until the user sets scale
+    project.plan = { image: dataUrl, width: w, height: h };
+    project.mPerPx = 30 / Math.max(w, h);
+    project.scaleSet = false;
+    project.walls = []; project.aps = []; project.areas = []; project.attens = []; project.openings = []; project.notes = []; project.survey = []; project.calib = null;
+    undoStack = []; redoStack = [];
+    selection = null;
+    planImg = plan; clearProbes();
+    floorImgs.set(project.floors[project.floorIdx].id, plan);
+    View3D.reset();
+    fit(); changed();
+    setTool("scale");
+    await loadingStep(t("loadPlanPrep"), 0.95);
+  });
+  if (done) flash(t("planLoaded"));
 }
 
 function exportPng() {
@@ -2845,7 +2865,7 @@ $("#btnOpen").addEventListener("click", () => guardUnsaved(() => $("#fileOpen").
 $("#fileOpen").addEventListener("change", e => {
   const f = e.target.files[0]; e.target.value = "";
   if (!f) return;
-  f.text().then(txt => loadProjectData(JSON.parse(txt))).then(() => flash(t("loaded"))).catch(() => flash(t("badFile")));
+  openProjectFile(f);
 });
 $("#btnSave").addEventListener("click", saveProject);
 $("#fileSurvey").addEventListener("change", e => {
@@ -2881,7 +2901,7 @@ $("#stage").addEventListener("drop", e => {
   e.preventDefault();
   const f = e.dataTransfer.files[0]; if (!f) return;
   if (f.type.startsWith("image/") || isPdfFile(f) || isDxfFile(f)) guardUnsaved(() => loadPlanFile(f));
-  else guardUnsaved(() => f.text().then(txt => loadProjectData(JSON.parse(txt))).then(() => flash(t("loaded"))).catch(() => flash(t("badFile"))));
+  else guardUnsaved(() => openProjectFile(f));
 });
 
 // ---------- modals ----------

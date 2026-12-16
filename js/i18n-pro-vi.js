@@ -184,6 +184,7 @@ Object.assign(I18N.vi, {
 // layout (v3)
 Object.assign(I18N.vi, {
   fileMenu: "Tệp",
+  loadTitle: "Đang tải tệp", loadFail: "Không mở được tệp", loadRead: "Đang đọc tệp…", loadProject: "Đang mở dự án…", loadHeat: "Đang tính tín hiệu…", loadPlanPrep: "Đang chuẩn bị mặt bằng…",
   advanced: "Cài đặt nâng cao", panelBack: "Tổng quan", tabResults: "Kết quả",
   tabSettings: "Cài đặt",
   tabAi: "Trợ lý AI",

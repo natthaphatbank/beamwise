@@ -184,6 +184,7 @@ Object.assign(I18N.zh, {
 // layout (v3)
 Object.assign(I18N.zh, {
   fileMenu: "文件",
+  loadTitle: "正在加载文件", loadFail: "无法打开文件", loadRead: "正在读取文件…", loadProject: "正在打开项目…", loadHeat: "正在计算信号…", loadPlanPrep: "正在准备平面图…",
   advanced: "高级设置", panelBack: "总览", tabResults: "结果",
   tabSettings: "设置",
   tabAi: "AI 助手",

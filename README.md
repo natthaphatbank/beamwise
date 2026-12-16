@@ -191,6 +191,7 @@ js/i18n-pro-*.js the same texts in Chinese, Japanese, Korean, Vietnamese, Lao an
 js/optimizer.js AP auto-placement, channel assignment, weak-area detection
 js/survey.js    site-survey points, error stats, model calibration
 js/report.js    design data export (CSV)
+js/loading.js   progress window while a project or plan file opens
 js/pdfplan.js   PDF floor plans (pdf.js, vendored in js/vendor/pdfjs)
 js/view3d.js    3D view (three.js, vendored in js/vendor/three)
 js/app.js       canvas, tools, editing, save / export

@@ -184,6 +184,7 @@ Object.assign(I18N.lo, {
 // layout (v3)
 Object.assign(I18N.lo, {
   fileMenu: "ໄຟລ໌",
+  loadTitle: "ກຳລັງໂຫຼດໄຟລ໌", loadFail: "ເປີດໄຟລ໌ບໍ່ໄດ້", loadRead: "ກຳລັງອ່ານໄຟລ໌…", loadProject: "ກຳລັງເປີດໂປຣເຈັກ…", loadHeat: "ກຳລັງຄຳນວນສັນຍານ…", loadPlanPrep: "ກຳລັງກຽມແບບແປລນ…",
   advanced: "ຕັ້ງຄ່າຂັ້ນສູງ", panelBack: "ພາບລວມ", tabResults: "ຜົນລັບ",
   tabSettings: "ຕັ້ງຄ່າ",
   tabAi: "ຜູ້ຊ່ວຍ AI",

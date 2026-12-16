@@ -144,8 +144,13 @@ function mergeDoubleLines(segs, { minGap = 0.05, maxGap = 0.5, minLen = 0.5 } = 
 // ---------- import dialog ----------
 async function loadDxfPlan(file) {
   let dxf;
-  try { dxf = parseDxf(await file.text()); } catch (e) { dxf = null; }
-  if (!dxf || !dxf.ents.length) { flash(t("dxfEmpty")); return; }
+  const read = await withLoading(file.name, async () => {
+    const txt = await readWithProgress(file, "text", 0.4);
+    await loadingStep(t("loadPlanPrep"), 0.6);
+    try { dxf = parseDxf(txt); } catch (e) { dxf = null; }
+    if (!dxf || !dxf.ents.length) throw loadError(t("dxfEmpty"));
+  });
+  if (!read) return;
   const layers = new Map();
   for (const e of dxf.ents) layers.set(e.layer, (layers.get(e.layer) || 0) + 1);
   const unit = DXF_UNITS[dxf.units] ? dxf.units : guessDxfUnit(dxf.ents);
@@ -168,18 +173,22 @@ async function loadDxfPlan(file) {
     const wallLayers = new Set([...box.querySelectorAll("[data-layer]:checked")].map(x => x.dataset.layer));
     const opts = { unit: +$("#dxUnit").value, mat: $("#dxMat").value, merge: $("#dxMerge").checked, wallLayers };
     closeModal();
-    applyDxf(dxf, opts);
+    withLoading(file.name, async () => {
+      await loadingStep(t("loadPlanPrep"), 0.3);
+      await applyDxf(dxf, opts);
+      await loadingStep(t("loadPlanPrep"), 0.95);
+    }).then(ok => { if (ok) flash(tf("dxfDone", { w: project.walls.length, m: `${(project.plan.width * project.mPerPx).toFixed(1)} × ${(project.plan.height * project.mPerPx).toFixed(1)}` })); });
   };
 }
 
-function applyDxf(dxf, { unit, mat, merge, wallLayers }) {
+async function applyDxf(dxf, { unit, mat, merge, wallLayers }) {
   const k = DXF_UNITS[unit] || 0.001;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const e of dxf.ents) for (const p of e.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
   const pad = 0.04 * Math.max(x1 - x0, y1 - y0);
   x0 -= pad; y0 -= pad; x1 += pad; y1 += pad;
   const wM = (x1 - x0) * k, hM = (y1 - y0) * k;
-  if (!(wM > 0.5 && hM > 0.5) || wM > 5000 || hM > 5000) { flash(t("dxfBadSize")); return; }
+  if (!(wM > 0.5 && hM > 0.5) || wM > 5000 || hM > 5000) throw loadError(t("dxfBadSize"));
   // plan image: at most 3000 px on the long side, at least ~25 px per metre when it fits
   const pxPerM = Math.min(3000 / Math.max(wM, hM), 60);
   const W = Math.max(50, Math.round(wM * pxPerM)), H = Math.max(50, Math.round(hM * pxPerM));
@@ -207,20 +216,16 @@ function applyDxf(dxf, { unit, mat, merge, wallLayers }) {
   if (segs.length > 40000) segs = segs.slice(0, 40000);
   const wallsM = merge ? mergeDoubleLines(segs) : segs.filter(s => Math.hypot(s[2] - s[0], s[3] - s[1]) >= 0.2);
   const dataUrl = cv.toDataURL("image/png");
-  const img = new Image();
-  img.onload = () => {
-    project.plan = { image: dataUrl, width: W, height: H };
-    project.mPerPx = 1 / pxPerM;
-    project.scaleSet = true;
-    project.walls = wallsM.map(([a, b, d, e]) => ({ id: uid(), x1: a * pxPerM, y1: b * pxPerM, x2: d * pxPerM, y2: e * pxPerM, mat }));
-    project.aps = []; project.areas = []; project.attens = []; project.survey = []; project.calib = null;
-    undoStack = []; redoStack = []; selection = null;
-    planImg = img; clearProbes();
-    floorImgs.set(project.floors[project.floorIdx].id, img);
-    View3D.reset(); fit(); changed(); setTool("select");
-    flash(tf("dxfDone", { w: project.walls.length, m: `${wM.toFixed(1)} × ${hM.toFixed(1)}` }));
-  };
-  img.src = dataUrl;
+  const img = await loadImage(dataUrl);
+  project.plan = { image: dataUrl, width: W, height: H };
+  project.mPerPx = 1 / pxPerM;
+  project.scaleSet = true;
+  project.walls = wallsM.map(([a, b, d, e]) => ({ id: uid(), x1: a * pxPerM, y1: b * pxPerM, x2: d * pxPerM, y2: e * pxPerM, mat }));
+  project.aps = []; project.areas = []; project.attens = []; project.survey = []; project.calib = null;
+  undoStack = []; redoStack = []; selection = null;
+  planImg = img; clearProbes();
+  floorImgs.set(project.floors[project.floorIdx].id, img);
+  View3D.reset(); fit(); changed(); setTool("select");
 }
 
 // ---------- wall detection on a raster plan ----------

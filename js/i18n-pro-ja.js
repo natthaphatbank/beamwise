@@ -184,6 +184,7 @@ Object.assign(I18N.ja, {
 // layout (v3)
 Object.assign(I18N.ja, {
   fileMenu: "ファイル",
+  loadTitle: "ファイルを読み込み中", loadFail: "ファイルを開けませんでした", loadRead: "ファイルを読み取っています…", loadProject: "プロジェクトを開いています…", loadHeat: "信号を計算しています…", loadPlanPrep: "間取り図を準備しています…",
   advanced: "詳細設定", panelBack: "概要", tabResults: "結果",
   tabSettings: "設定",
   tabAi: "AI アシスタント",
