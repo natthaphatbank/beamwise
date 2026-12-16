@@ -184,7 +184,7 @@ Object.assign(I18N.vi, {
 // layout (v3)
 Object.assign(I18N.vi, {
   fileMenu: "Tệp",
-  tabResults: "Kết quả",
+  advanced: "Cài đặt nâng cao", panelBack: "Tổng quan", tabResults: "Kết quả",
   tabSettings: "Cài đặt",
   tabAi: "Trợ lý AI",
   healthFailShort: "tiêu chí không đạt",

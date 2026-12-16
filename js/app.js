@@ -1013,7 +1013,10 @@ const hintKey = k => (touchUI && I18N.en[k + "Touch"] ? k + "Touch" : k);
 function setTool(name) {
   if (name !== "select") emptyDismissed = true;
   if (name !== "measure" && typeof measure !== "undefined") measure = null;
-  if (name !== tool) finishArea();
+  if (name !== tool) {
+    finishArea();
+    if (name !== "select" && name !== "pan") selection = null;   // the panel shows the tool, not the item picked before
+  }
   tool = name;
   wallChain = null;
   updateFinishBtn();
@@ -1026,6 +1029,12 @@ function setTool(name) {
   canvas.style.cursor = name === "pan" ? "grab" : name === "select" ? "default" : "crosshair";
   renderPanel();
   requestRender();
+}
+
+// Tool chosen by the user: choosing the active drawing tool again goes back to its own options.
+function pickTool(name) {
+  if (name === tool && name !== "select" && name !== "pan") selection = null;
+  setTool(name);
 }
 
 function addAp(p) {
@@ -1472,7 +1481,7 @@ window.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "a") { e.preventDefault(); selectAllAps(); return; }
   if (e.code === "Space") { spaceDown = true; canvas.style.cursor = "grab"; e.preventDefault(); return; }
   const map = { n: "note", r: "measure", v: "select", h: "pan", s: "scale", w: "wall", a: "ap", b: "area", z: "atten", m: "survey", p: "probe", d: "door", x: "opening" };
-  if (map[e.key.toLowerCase()] && !e.ctrlKey && !e.metaKey) { openPanel(); setTool(map[e.key.toLowerCase()]); return; }
+  if (map[e.key.toLowerCase()] && !e.ctrlKey && !e.metaKey) { openPanel(); pickTool(map[e.key.toLowerCase()]); return; }
   if (e.key.toLowerCase() === "o" && !e.ctrlKey && !e.metaKey) { setOrtho(!orthoOn); return; }
   if (areaDraft && e.key === "Enter") { finishArea(); return; }
   if (areaDraft && e.key === "Backspace") {                  // remove the last boundary point
@@ -1664,6 +1673,7 @@ function panelTitle(o) {
   if (tool === "survey") return noKey(t("toolSurvey"));
   if (tool === "area") return noKey(t("toolArea"));
   if (tool === "wall") return noKey(t("toolWall"));
+  if (tool === "ap") return noKey(t("toolAp"));
   return "";
 }
 
@@ -1769,12 +1779,33 @@ function renderApPanel(el, aps) {
   $("#selAllBtn")?.addEventListener("click", selectAllAps);
 }
 
+// The side panel shows one thing at a time: the selected item or active tool alone, or, with
+// nothing picked, the overview (Results / Settings / AI tabs). Each new subject starts at the
+// top; going back to the overview returns to where it was scrolled.
+let panelSubject = "", overviewScroll = 0;
+function focusPanel(title) {
+  const panel = document.querySelector(".panel");
+  const subject = title ? tool + JSON.stringify(selection) : "";
+  if (subject && !panelSubject) overviewScroll = panel.scrollTop;
+  panel.classList.toggle("focus", !!title);
+  panel.classList.toggle("with-calib", tool === "survey" || selection?.type === "survey");   // calibration belongs with the survey
+  $("#propsCard").hidden = !title;
+  if (subject !== panelSubject) panel.scrollTop = subject ? 0 : overviewScroll;
+  panelSubject = subject;
+}
+function showOverview() {
+  setTool("select");
+  selection = null;
+  renderPanel(); requestRender();
+}
+$("#propsBack").addEventListener("click", showOverview);
+
 function renderPanel() {
   const el = $("#props");
   const o = findSel();
   const title = panelTitle(o);
   $("#propsTitle").textContent = title;
-  $("#propsCard").hidden = !title;       // only shown while something is selected or a drawing tool needs options
+  focusPanel(title);
   if (title) openPanel();
   updateOrthoBtn();
 
@@ -1931,8 +1962,13 @@ function renderPanel() {
     el.querySelectorAll("[data-mat]").forEach(b => b.addEventListener("click", () => {
       project.newWallMat = b.dataset.mat; renderPanel(); scheduleAutosave();
     }));
+  } else if (tool === "ap") {
+    el.innerHTML = `<label class="row"><span>${t("aiModelUsed")}</span><select id="apNewModel">${modelOptions(project.newApModel, false)}</select></label>
+      ${modelSearchHtml("apNewSearch")}`;
+    wireModelSearch($("#apNewSearch"), $("#apNewModel"), () => project.newApModel, false);
+    $("#apNewModel").addEventListener("change", e => { project.newApModel = e.target.value; renderAiModel(); scheduleAutosave(); });
   } else {
-    el.innerHTML = "";          // nothing to edit: the card is hidden (see top of renderPanel)
+    el.innerHTML = "";          // nothing to edit: the card is hidden (see focusPanel)
   }
   $("#delBtn")?.addEventListener("click", deleteSelection);
 }
@@ -2192,6 +2228,7 @@ function renderPanelCards() {
 let panelTab = "results";
 try { panelTab = ["results", "settings", "ai"].includes(localStorage.getItem("bw-ptab")) ? localStorage.getItem("bw-ptab") : "results"; } catch (e) {}
 function setPanelTab(tb) {
+  if (tb !== panelTab) document.querySelector(".panel").scrollTop = 0;
   panelTab = tb;
   try { localStorage.setItem("bw-ptab", tb); } catch (e) {}
   document.querySelector(".panel").dataset.tab = tb;
@@ -2836,7 +2873,7 @@ $("#btnUndo").addEventListener("click", undo);
 $("#btnRedo").addEventListener("click", redo);
 $("#btnFit").addEventListener("click", () => { View3D.close(); fit(); });
 $("#btnView3d").addEventListener("click", () => View3D.toggle());
-document.querySelectorAll("#tools [data-tool]").forEach(b => b.addEventListener("click", () => { View3D.close(); openPanel(); setTool(b.dataset.tool); }));
+document.querySelectorAll("#tools [data-tool]").forEach(b => b.addEventListener("click", () => { View3D.close(); openPanel(); pickTool(b.dataset.tool); }));
 
 // Drag & drop a floor plan image or project file onto the canvas.
 $("#stage").addEventListener("dragover", e => e.preventDefault());

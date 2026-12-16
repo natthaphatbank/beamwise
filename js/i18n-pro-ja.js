@@ -184,7 +184,7 @@ Object.assign(I18N.ja, {
 // layout (v3)
 Object.assign(I18N.ja, {
   fileMenu: "ファイル",
-  tabResults: "結果",
+  advanced: "詳細設定", panelBack: "概要", tabResults: "結果",
   tabSettings: "設定",
   tabAi: "AI アシスタント",
   healthFailShort: "不合格の数",

@@ -184,7 +184,7 @@ Object.assign(I18N.zh, {
 // layout (v3)
 Object.assign(I18N.zh, {
   fileMenu: "文件",
-  tabResults: "结果",
+  advanced: "高级设置", panelBack: "总览", tabResults: "结果",
   tabSettings: "设置",
   tabAi: "AI 助手",
   healthFailShort: "未通过项",

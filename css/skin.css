@@ -53,6 +53,18 @@ body { font-size: 13px; font-feature-settings: "tnum" 0; }
 .panel .card { background: transparent; border: 0; border-radius: 0; border-bottom: 1px solid var(--line); padding: 14px 16px; }
 .panel .card h3 { border: 0; padding: 0; margin: 0 0 10px; font-size: 14px; font-weight: 600; letter-spacing: -.005em; }
 .panel .disclaimer { padding: 12px 16px 0; }
+/* one subject at a time: an item or tool in focus hides the overview; its title stays in view */
+.panel.focus [data-tab], .panel.focus .ptabs { display: none !important; }
+.panel.focus.with-calib #calibCard:not([hidden]) { display: block !important; }
+.panel #propsCard { padding-top: 0; }
+.panel.focus #propsCard { border-bottom: 0; }
+.panel.focus.with-calib #propsCard { border-bottom: 1px solid var(--line); }
+.props-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -16px 10px; padding: 10px 10px 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+.panel .props-head h3 { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.props-back { flex: none; display: flex; align-items: center; gap: 3px; padding: 5px 10px 5px 6px; border: 1px solid var(--line-strong); border-radius: 7px; background: transparent; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.props-back:hover { background: var(--panel-2); }
+.props-back svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (pointer: coarse) { .props-back { min-height: 40px; padding-right: 14px; } }
 .ptabs { position: sticky; top: 0; z-index: 2; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: var(--panel); padding: 0 8px; gap: 4px; }
 .ptabs button { border-radius: 0; padding: 11px 4px 9px; border-bottom: 2px solid transparent; }
 .ptabs button.active, :root[data-theme="dark"] .ptabs button.active { background: transparent; color: var(--text); border-bottom-color: var(--accent); }

@@ -184,7 +184,7 @@ Object.assign(I18N.ko, {
 // layout (v3)
 Object.assign(I18N.ko, {
   fileMenu: "파일",
-  tabResults: "결과",
+  advanced: "고급 설정", panelBack: "개요", tabResults: "결과",
   tabSettings: "설정",
   tabAi: "AI 도우미",
   healthFailShort: "실패 항목",

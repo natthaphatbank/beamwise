@@ -184,7 +184,7 @@ Object.assign(I18N.lo, {
 // layout (v3)
 Object.assign(I18N.lo, {
   fileMenu: "ໄຟລ໌",
-  tabResults: "ຜົນລັບ",
+  advanced: "ຕັ້ງຄ່າຂັ້ນສູງ", panelBack: "ພາບລວມ", tabResults: "ຜົນລັບ",
   tabSettings: "ຕັ້ງຄ່າ",
   tabAi: "ຜູ້ຊ່ວຍ AI",
   healthFailShort: "ຂໍ້ບໍ່ຜ່ານ",

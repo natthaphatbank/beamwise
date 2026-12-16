@@ -184,7 +184,7 @@ Object.assign(I18N.my, {
 // layout (v3)
 Object.assign(I18N.my, {
   fileMenu: "ဖိုင်",
-  tabResults: "ရလဒ်",
+  advanced: "အဆင့်မြင့် ဆက်တင်များ", panelBack: "ခြုံငုံကြည့်ရန်", tabResults: "ရလဒ်",
   tabSettings: "ဆက်တင်",
   tabAi: "AI အကူ",
   healthFailShort: "မအောင်သော စံ",
