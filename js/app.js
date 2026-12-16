@@ -107,7 +107,7 @@ function setTheme(th) {
   uiTheme = th === "light" ? "light" : "dark";
   document.documentElement.dataset.theme = uiTheme;
   try { localStorage.setItem("wpth-theme", uiTheme); } catch (e) {}
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#10223f");
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", uiTheme === "dark" ? "#141414" : "#ffffff");
   const b = document.querySelector("#btnTheme");
   if (b) {
     b.title = t(uiTheme === "dark" ? "themeLight" : "themeDark");
@@ -405,7 +405,7 @@ function drawScene(c, px, { interactive = true, theme = uiTheme } = {}) {
     const isSel = interactive && selection?.type === "opening" && selection.id === z.id;
     c.save();
     c.beginPath(); z.pts.forEach((q, i) => i ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)); c.closePath();
-    c.fillStyle = "rgba(20,30,50,0.18)"; c.fill();
+    c.fillStyle = "rgba(0,0,0,0.18)"; c.fill();
     c.strokeStyle = isSel ? P.sel : P.text; c.globalAlpha = isSel ? 1 : 0.7; c.lineWidth = (isSel ? 2.5 : 1.5) * px; c.setLineDash([7 * px, 4 * px]); c.stroke(); c.setLineDash([]);
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const q of z.pts) { x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y); }
@@ -541,18 +541,18 @@ function drawOpening(c, px, w, m) {
 
 // Canvas colours per UI theme. Exports and the AI snapshot always use "light".
 const CANVAS_THEMES = {
-  light: { stage: "#dde4ee", plan: "#ffffff", grid: "rgba(16,34,63,0.07)", frame: "rgba(16,34,63,0.35)",
+  light: { stage: "#e4e4e4", plan: "#ffffff", grid: "rgba(0,0,0,0.07)", frame: "rgba(0,0,0,0.35)",
            sel: "#c98a00", area: "#0b7fb0", areaFill: "rgba(11,127,176,0.10)", scale: "#0a7f55",
-           text: "#10223f", halo: "rgba(255,255,255,0.95)", wallSel: "rgba(201,138,0,0.40)",
-           selFill: "rgba(255,197,61,0.20)", apTop: "#24508f", apBottom: "#10223f",
-           tagBg: "rgba(255,255,255,0.94)", tagLine: "#bccadb", tagMuted: "#4f6283",
-           rulerBg: "#f3f6fa", rulerPlan: "#ffffff", rulerTick: "#94a3ba", rulerText: "#4f6283", rulerLine: "#bccadb" },
-  dark:  { stage: "#091527", plan: "#0f2039", grid: "rgba(146,166,196,0.08)", frame: "rgba(146,166,196,0.35)",
+           text: "#171717", halo: "rgba(255,255,255,0.95)", wallSel: "rgba(201,138,0,0.40)",
+           selFill: "rgba(255,197,61,0.20)", apTop: "#4a4a4a", apBottom: "#171717",
+           tagBg: "rgba(255,255,255,0.94)", tagLine: "#c4c4c4", tagMuted: "#5c5c5c",
+           rulerBg: "#f5f5f5", rulerPlan: "#ffffff", rulerTick: "#a0a0a0", rulerText: "#5c5c5c", rulerLine: "#c4c4c4" },
+  dark:  { stage: "#080808", plan: "#161616", grid: "rgba(170,170,170,0.08)", frame: "rgba(170,170,170,0.35)",
            sel: "#ffc53d", area: "#3cc8f0", areaFill: "rgba(60,200,240,0.10)", scale: "#2ee59d",
-           text: "#ffffff", halo: "rgba(9,21,39,0.9)", wallSel: "rgba(255,197,61,0.45)",
-           selFill: "rgba(255,197,61,0.18)", apTop: "#3a6fc4", apBottom: "#163a78",
-           tagBg: "rgba(13,28,51,0.94)", tagLine: "#2f4a72", tagMuted: "#92a6c4",
-           rulerBg: "#11223d", rulerPlan: "#17294a", rulerTick: "#557096", rulerText: "#92a6c4", rulerLine: "#213759" },
+           text: "#ffffff", halo: "rgba(8,8,8,0.9)", wallSel: "rgba(255,197,61,0.45)",
+           selFill: "rgba(255,197,61,0.18)", apTop: "#555555", apBottom: "#1f1f1f",
+           tagBg: "rgba(18,18,18,0.94)", tagLine: "#404040", tagMuted: "#a6a6a6",
+           rulerBg: "#141414", rulerPlan: "#212121", rulerTick: "#6b6b6b", rulerText: "#a6a6a6", rulerLine: "#2b2b2b" },
 };
 let P = CANVAS_THEMES.light;
 // Round drag handle: white fill with a coloured ring.
@@ -884,7 +884,7 @@ function label(c, px, x, y, text) {
   c.font = `${12 * px}px "Segoe UI", sans-serif`;
   c.textAlign = "center"; c.textBaseline = "middle";
   const w = c.measureText(text).width + 10 * px;
-  c.fillStyle = "rgba(27,35,51,0.88)";
+  c.fillStyle = "rgba(20,20,20,0.88)";
   c.fillRect(x - w / 2, y - 9 * px, w, 18 * px);
   c.fillStyle = "#fff"; c.fillText(text, x, y);
 }

@@ -1,20 +1,16 @@
-/* Field-instrument skin: a navy faceplate around the plan, mint for what is live, amber for what is
+/* Field-instrument skin: plain black or white panels around the plan, mint for what is live, amber for what is
    selected, readouts set like a meter. Loaded after style.css and pro.css; layout and behaviour unchanged. */
 
 body { font-size: 13px; font-feature-settings: "tnum" 0; }
 .v, .stats .v, .probe-val b, .hud, .legend, #stCursor, #stScale { font-variant-numeric: tabular-nums; }
 
-/* ---------- faceplate: the top bar is navy in both themes ---------- */
+/* ---------- top bar: follows the theme, like the panels ---------- */
 .topbar {
-  --panel: #10223f; --panel-2: #183057; --input: #0d1c33; --line: #24406b; --line-strong: #2f4f80;
-  --text: #eef3fa; --muted: #9fb3d1; --accent: #2ee59d; --accent-2: #5ef0b5; --accent-soft: rgba(46,229,157,.14);
-  --accent-border: rgba(46,229,157,.45); --on-accent: #062a1c;
-  color-scheme: dark;
-  background: #10223f; border-bottom: 1px solid #0a172c; color: var(--text);
+  background: var(--panel); border-bottom: 1px solid var(--line); color: var(--text);
   padding-top: 7px; padding-bottom: 7px;
 }
 .brand { gap: 9px; font-size: 16px; letter-spacing: -.01em; }
-.brand span { font-weight: 700; color: #ffffff; }
+.brand span { font-weight: 700; color: var(--text); }
 .brand b { font-weight: 500; color: var(--accent); }
 .actions { gap: 5px; }
 .actions button, .lang-sel { background: transparent; border-color: transparent; color: var(--text); }
@@ -79,7 +75,7 @@ body { font-size: 13px; font-feature-settings: "tnum" 0; }
   background: var(--panel);
   background: color-mix(in srgb, var(--panel) 92%, transparent);
   border-color: var(--line-strong);
-  box-shadow: 0 6px 22px rgba(4, 12, 26, .28);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, .28);
   -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
 .viewdock, .ctrldock, .floorbar { border-radius: 10px; }
@@ -107,7 +103,7 @@ body { font-size: 13px; font-feature-settings: "tnum" 0; }
 .hud { position: absolute; right: 12px; bottom: 48px; z-index: 4; width: 178px; padding: 8px 10px;
   background: var(--panel);
   background: color-mix(in srgb, var(--panel) 94%, transparent); border: 1px solid var(--line-strong); border-radius: 9px;
-  box-shadow: 0 4px 14px rgba(4, 12, 26, .26); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .26); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
   cursor: pointer; text-align: left; color: var(--text); font: inherit; }
 .hud.above-note { bottom: 62px; }       /* the scale bar is taller while it says the scale is only a guess */
 .hud:hover { border-color: var(--accent-border); }
@@ -142,7 +138,7 @@ body { font-size: 13px; font-feature-settings: "tnum" 0; }
 
 /* ---------- command palette ---------- */
 .pal-back { position: fixed; inset: 0; z-index: 70; background: var(--overlay); display: flex; justify-content: center; align-items: flex-start; padding: 12vh 16px 16px; }
-.pal { width: min(600px, 100%); max-height: 64vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 24px 64px rgba(3, 9, 20, .45); overflow: hidden; }
+.pal { width: min(600px, 100%); max-height: 64vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 12px; box-shadow: 0 24px 64px rgba(0, 0, 0, .45); overflow: hidden; }
 .pal-in { display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--line); }
 .pal-in svg { width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; flex-shrink: 0; }
 .pal-in input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 15px 0; font-size: 16px; outline: none; color: var(--text); }
@@ -160,10 +156,10 @@ body { font-size: 13px; font-feature-settings: "tnum" 0; }
 .cmp-stage { position: relative; margin: 6px 0 12px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #fff; touch-action: none; user-select: none; }
 .cmp-stage img { display: block; width: 100%; height: auto; pointer-events: none; }
 .cmp-stage .cmp-a { position: absolute; inset: 0; clip-path: inset(0 calc(100% - var(--cut, 50%)) 0 0); }
-.cmp-stage .cmp-line { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; margin-left: -1px; background: var(--amber); box-shadow: 0 0 0 1px rgba(16,34,63,.35); }
-.cmp-stage .cmp-knob { position: absolute; top: 50%; left: var(--cut, 50%); width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--amber); border: 2px solid #10223f; cursor: ew-resize; display: grid; place-items: center; }
-.cmp-stage .cmp-knob svg { width: 18px; height: 18px; fill: none; stroke: #10223f; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.cmp-tag { position: absolute; top: 10px; padding: 3px 9px; border-radius: 5px; background: rgba(16,34,63,.86); color: #fff; font-size: 12px; font-weight: 600; pointer-events: none; }
+.cmp-stage .cmp-line { position: absolute; top: 0; bottom: 0; left: var(--cut, 50%); width: 2px; margin-left: -1px; background: var(--amber); box-shadow: 0 0 0 1px rgba(0,0,0,.35); }
+.cmp-stage .cmp-knob { position: absolute; top: 50%; left: var(--cut, 50%); width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: var(--amber); border: 2px solid #141414; cursor: ew-resize; display: grid; place-items: center; }
+.cmp-stage .cmp-knob svg { width: 18px; height: 18px; fill: none; stroke: #141414; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.cmp-tag { position: absolute; top: 10px; padding: 3px 9px; border-radius: 5px; background: rgba(0,0,0,.86); color: #fff; font-size: 12px; font-weight: 600; pointer-events: none; }
 .cmp-tag.l { left: 10px; } .cmp-tag.r { right: 10px; }
 .cmp-range { width: 100%; accent-color: var(--accent); margin: 0 0 12px; }
 .cmp-tbl { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 14px; }

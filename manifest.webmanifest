@@ -8,8 +8,8 @@
   "categories": ["productivity", "utilities"],
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0f141c",
-  "theme_color": "#10223f",
+  "background_color": "#0a0a0a",
+  "theme_color": "#141414",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
