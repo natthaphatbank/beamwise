@@ -2620,7 +2620,8 @@ function sanitizeOneFloor(data) {
   const base = newProject();
   const arr = a => Array.isArray(a) ? a.filter(o => o && typeof o === "object") : [];
   const plan = data.plan || {};
-  const img = typeof plan.image === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(plan.image) ? plan.image : null;
+  // image data URLs end up in src="…": the whole value must be base64, so no quote can break out
+  const img = typeof plan.image === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(plan.image) ? plan.image : null;
   const s = data.settings || {}, bs = base.settings;
   const autoOrNum = (v, d) => v === "auto" ? "auto" : numOr(v, d);
   const cal = data.calib && typeof data.calib === "object" ? data.calib : null;
@@ -2648,7 +2649,7 @@ function sanitizeOneFloor(data) {
                                        ceil: a.ceil == null || a.ceil === "" ? null : Math.min(30, Math.max(2, numOr(a.ceil, 2.7))),
                                        mix: a.mix && typeof a.mix === "object" ? Object.fromEntries(DEVICE_KEYS.map(k => [k, Math.min(100, Math.max(0, numOr(a.mix[k], 0)))])) : null })),
     notes: arr(data.notes).slice(0, 500).map(n => ({ id: strOr(n.id, uid()), x: numOr(n.x, 0), y: numOr(n.y, 0), text: strOr(n.text, "", 1000),
-      cat: own(NOTE_CATS, n.cat) ? n.cat : "info", photo: typeof n.photo === "string" && /^data:image\/(jpeg|png|webp);base64,/i.test(n.photo) && n.photo.length < 3e6 ? n.photo : null })),
+      cat: own(NOTE_CATS, n.cat) ? n.cat : "info", photo: typeof n.photo === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(n.photo) && n.photo.length < 3e6 ? n.photo : null })),
     openings: arr(data.openings).slice(0, 200).map(z => ({ id: strOr(z.id, uid()), pts: arr(z.pts).map(p => ({ x: numOr(p.x, 0), y: numOr(p.y, 0) })) })),
     attens: arr(data.attens).map(z => ({ id: strOr(z.id, uid()), preset: own(ATTEN_PRESETS, z.preset) ? z.preset : "custom",
                                          pts: arr(z.pts).map(p => ({ x: numOr(p.x, 0), y: numOr(p.y, 0) })),

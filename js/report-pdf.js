@@ -27,7 +27,7 @@ function cleanTpl(x) {
   const order = (Array.isArray(x.order) ? x.order : []).filter(k => REPORT_SECTIONS.includes(k));
   for (const k of REPORT_SECTIONS) if (!order.includes(k)) order.push(k);
   return { company: strOr(x.company, "", 120), contact: strOr(x.contact, "", 200),
-           logo: typeof x.logo === "string" && /^data:image\/(png|jpeg|webp);base64,/.test(x.logo) && x.logo.length < 600000 ? x.logo : null,
+           logo: typeof x.logo === "string" && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(x.logo) && x.logo.length < 600000 ? x.logo : null,
            accent: /^#[0-9a-f]{6}$/i.test(x.accent) ? x.accent : "#1f5fbf", intro: strOr(x.intro, "", 3000), outro: strOr(x.outro, "", 3000),
            footer: strOr(x.footer, "", 200), order, off: (Array.isArray(x.off) ? x.off : []).filter(k => REPORT_SECTIONS.includes(k)) };
 }
