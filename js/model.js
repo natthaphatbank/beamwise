@@ -88,6 +88,7 @@ const RELEVANT_DBM = -95;              // below every display floor: the heatmap
 // Default mount for a catalogue model (routers and mesh nodes sit on a shelf).
 function mountForModel(spec) {
   const s = `${spec?.id || ""} ${spec?.brand || ""} ${spec?.model || ""}`.toLowerCase();
+  if (/directional/.test(s)) return { mount: "directional", h: 3 };
   if (/outdoor/.test(s)) return { mount: "omni", h: 3 };
   if (/router|onu|mesh|deco|velop|eero|nest|zenwifi|wall-plate|wall plate|in-wall|\biw\b/.test(s)) return { mount: "omni", h: /wall/.test(s) ? 1.2 : 1.0 };
   return { mount: "ceiling", h: MOUNTS.ceiling.h };
