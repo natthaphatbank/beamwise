@@ -347,15 +347,19 @@ function computeViewGrids(project, band, cellPx, view) {
 // Canvas image of a view. Cells below the display floor (no usable signal) stay transparent.
 function viewToCanvas(grids, view, minDbm) {
   const { best, view: vg } = grids;
-  const cv = document.createElement("canvas");
-  cv.width = vg.cols; cv.height = vg.rows;
-  const ctx = cv.getContext("2d");
-  const img = ctx.createImageData(vg.cols, vg.rows);
   const sec = view === "secondary" || view === "tertiary";
-  for (let i = 0; i < vg.data.length; i++) {
-    const s = sec ? vg.data[i] : best.data[i];
+  // signal-strength views are stepped: draw them finer so the band edges are smooth contours
+  const F = sec ? heatUpsample(vg.cols, vg.rows) : 1, W = vg.cols * F, H = vg.rows * F;
+  const vData = upsampleGrid(vg.data, vg.cols, vg.rows, F);
+  const bData = sec ? vData : best.data;
+  const cv = document.createElement("canvas");
+  cv.width = W; cv.height = H;
+  const ctx = cv.getContext("2d");
+  const img = ctx.createImageData(W, H);
+  for (let i = 0; i < vData.length; i++) {
+    const s = sec ? vData[i] : bData[i];
     if (!(s >= minDbm)) continue;
-    const [r, g, b] = viewColor(view, vg.data[i]);
+    const [r, g, b] = viewColor(view, vData[i]);
     const a = Math.min(1, (s - minDbm) / 5);
     img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = Math.round(255 * a);
   }

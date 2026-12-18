@@ -23,7 +23,7 @@ function newProject() {
     probes: [],                    // signal check pins {id, x, y}
     calib: null,                   // fitted model correction {n, off24, off5, off6, ...} or null
     settings: {
-      band: "5", env: 1, opacity: 0.55,
+      band: "5", env: 1, opacity: 0.75,
       minDbm: "auto",              // display floor: "auto" = requirement - 15 dB
       req: "auto",                 // required RSSI: "auto" = by building type
       capNbtc: true,               // apply the country's power limits (REG in radio.js)
@@ -2796,9 +2796,9 @@ function exportPng() {
   for (const s of SIGNAL_STOPS) {
     c.fillStyle = `rgb(${s.rgb})`; c.fillRect(x, y0 + 38 * u, 18 * u, 12 * u);
     c.fillStyle = "#3b475c";
-    const txt = `${s.label} dBm`;
+    const txt = s === SIGNAL_STOPS[SIGNAL_STOPS.length - 1] ? `${s.label} dBm` : s.label;
     c.fillText(txt, x + 24 * u, y0 + 44 * u);
-    x += 24 * u + c.measureText(txt).width + 18 * u;
+    x += 24 * u + c.measureText(txt).width + 10 * u;
   }
   c.fillStyle = "#5b6880";
   c.fillText(`${t(env.key)} · ${new Date().toLocaleDateString(langLocale())}`, x + 10 * u, y0 + 44 * u);

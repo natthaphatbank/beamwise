@@ -840,39 +840,65 @@ function solidHeatBox(project) {
   return projectAreas(project).length || project.walls.length ? buildingBox(project) : null;
 }
 
-// Signal colour scale (dBm -> rgb).
+// Signal colour scale (dBm -> rgb): flat 5 dB steps, so the plan shows clear bands
+// the way survey tools do instead of a smooth blend. Each stop covers [db, next stronger stop).
 const SIGNAL_STOPS = [
-  { db: -55, rgb: [0, 200, 120],  key: "sGood",  label: "≥ -55" },
-  { db: -60, rgb: [70, 210, 80],  key: "sGood2", label: "-60" },
-  { db: -67, rgb: [190, 220, 50], key: "sOk",    label: "-67" },
-  { db: -75, rgb: [250, 170, 40], key: "sWeak",  label: "-75" },
-  { db: -85, rgb: [230, 60, 60],  key: "sBad",   label: "-85" },
+  { db: -35, rgb: [0, 190, 60],   key: "sGood",  label: "≥ -35" },
+  { db: -40, rgb: [40, 205, 40],  key: "sGood",  label: "-40" },
+  { db: -45, rgb: [100, 220, 20], key: "sGood",  label: "-45" },
+  { db: -50, rgb: [160, 235, 0],  key: "sGood",  label: "-50" },
+  { db: -55, rgb: [215, 245, 0],  key: "sGood",  label: "-55" },
+  { db: -60, rgb: [255, 240, 0],  key: "sGood2", label: "-60" },
+  { db: -65, rgb: [255, 205, 0],  key: "sOk",    label: "-65" },
+  { db: -70, rgb: [255, 160, 0],  key: "sOk",    label: "-70" },
+  { db: -75, rgb: [255, 115, 0],  key: "sWeak",  label: "-75" },
+  { db: -80, rgb: [245, 70, 20],  key: "sWeak",  label: "-80" },
+  { db: -85, rgb: [220, 30, 30],  key: "sBad",   label: "-85" },
 ];
 
 function signalColor(db) {
-  const s = SIGNAL_STOPS;
-  if (db >= s[0].db) return s[0].rgb;
-  for (let i = 0; i < s.length - 1; i++) {
-    const a = s[i], b = s[i + 1];
-    if (db >= b.db) {
-      const k = (a.db - db) / (a.db - b.db);
-      return [0, 1, 2].map(j => Math.round(a.rgb[j] + (b.rgb[j] - a.rgb[j]) * k));
+  for (const s of SIGNAL_STOPS) if (db >= s.db) return s.rgb;
+  return SIGNAL_STOPS[SIGNAL_STOPS.length - 1].rgb;
+}
+
+// Grid values resampled F times finer (bilinear), so band edges come out as smooth contours
+// rather than the blocky outline of the coarse grid. A non-finite corner falls back to the
+// nearest cell, so the edge of a band's reach does not turn into NaN.
+const HEAT_UPSAMPLE_MAX_PX = 1400;
+function heatUpsample(cols, rows) {
+  return Math.max(1, Math.min(6, Math.floor(HEAT_UPSAMPLE_MAX_PX / Math.max(cols, rows))));
+}
+function upsampleGrid(data, cols, rows, F) {
+  if (F === 1) return data;
+  const W = cols * F, H = rows * F, out = new Float32Array(W * H);
+  for (let Y = 0; Y < H; Y++) {
+    const fy = Math.min(rows - 1, Math.max(0, (Y + 0.5) / F - 0.5)), r0 = Math.floor(fy), r1 = Math.min(rows - 1, r0 + 1), ty = fy - r0;
+    for (let X = 0; X < W; X++) {
+      const fx = Math.min(cols - 1, Math.max(0, (X + 0.5) / F - 0.5)), c0 = Math.floor(fx), c1 = Math.min(cols - 1, c0 + 1), tx = fx - c0;
+      const a = data[r0 * cols + c0], b = data[r0 * cols + c1], c = data[r1 * cols + c0], d = data[r1 * cols + c1];
+      let v;
+      if (Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d))
+        v = (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+      else v = data[Math.min(rows - 1, Math.round(fy)) * cols + Math.min(cols - 1, Math.round(fx))];
+      out[Y * W + X] = v;
     }
   }
-  return s[s.length - 1].rgb;
+  return out;
 }
 
 // Inside `solid` (see solidHeatBox) every spot keeps its full colour, so a dead spot is red and
 // never looks like blank paper. Outside, signal fades out towards minDbm and is clear below it.
 function heatmapToCanvas(heat, minDbm, solid = null) {
+  const F = heatUpsample(heat.cols, heat.rows), W = heat.cols * F, H = heat.rows * F, cell = heat.cell / F;
+  const data = upsampleGrid(heat.data, heat.cols, heat.rows, F);
   const cv = document.createElement("canvas");
-  cv.width = heat.cols; cv.height = heat.rows;
+  cv.width = W; cv.height = H;
   const ctx = cv.getContext("2d");
-  const img = ctx.createImageData(heat.cols, heat.rows);
-  for (let i = 0; i < heat.data.length; i++) {
-    const db = heat.data[i];
+  const img = ctx.createImageData(W, H);
+  for (let i = 0; i < data.length; i++) {
+    const db = data[i];
     if (!Number.isFinite(db)) continue;               // no radio on this band at all
-    const x = (i % heat.cols + 0.5) * heat.cell, y = (Math.floor(i / heat.cols) + 0.5) * heat.cell;
+    const x = (i % W + 0.5) * cell, y = (Math.floor(i / W) + 0.5) * cell;
     const inside = solid && x >= solid.x0 && x <= solid.x1 && y >= solid.y0 && y <= solid.y1;
     if (!inside && db < minDbm) continue;
     const [r, g, b] = signalColor(db);

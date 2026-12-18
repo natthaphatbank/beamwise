@@ -224,7 +224,7 @@ function legendHtml(view, band) {
   const def = VIEW_DEFS[view];
   const sw = (rgb, lbl) => `<span class="rl-i"><i style="background:rgb(${rgb})"></i>${lbl}</span>`;
   let items;
-  if (view === "signal" || view === "secondary") items = SIGNAL_STOPS.map(s => sw(s.rgb, `${s.label} dBm`));
+  if (view === "signal" || view === "secondary") items = [...SIGNAL_STOPS.map(s => sw(s.rgb, s.label)), `<span class="rl-i">dBm</span>`];
   else if (view === "serving") items = [`<span class="rl-i">${esc(t("viewHelp_serving"))}</span>`];
   else items = def.stops.map(s => sw(s.rgb, `${s.label}${def.unit ? " " + def.unit : ""}`));
   return `<div class="r-legend"><b>${esc(t("view_" + view))} · ${band} GHz</b> ${items.join("")}</div>`;
