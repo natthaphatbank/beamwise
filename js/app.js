@@ -41,6 +41,7 @@ function newProject() {
       reqSet: "data",              // requirement set for network health (REQ_SETS in views.js)
       steer: true,                 // band steering: dual-band devices pushed to 5 / 6 GHz
       mlo: false,                  // Wi-Fi 7 multi-link: traffic of Wi-Fi 7 devices spread over bands
+      auto: { ...AUTO_DEFAULTS },  // Auto design options (cleanAuto)
     },
     reqCustom: null,               // the "custom" requirement set {snr, rate, aps, cci, sec}
     newWallMat: "brick",
@@ -2186,6 +2187,7 @@ function renderSettings() {
   $("#reqSetSel").innerHTML = REQ_SET_KEYS.map(k => `<option value="${k}">${t("reqSet_" + k)}</option>`).join("");
   $("#reqSetSel").value = REQ_SETS[st.reqSet] !== undefined ? st.reqSet : "data";
   renderAiModel();
+  renderAutoOpts();
   const ls = $("#langSel");
   if (!ls.options.length) ls.innerHTML = LANGS.map(l => `<option value="${l.code}">${l.name}</option>`).join("");
   ls.value = LANG;
@@ -2403,7 +2405,7 @@ $("#clientH").addEventListener("change", e => {
 $("#marginSel").addEventListener("change", e => { project.settings.margin = +e.target.value; renderSettings(); changed({ panel: false }); });
 $("#pathsChk").addEventListener("change", e => { project.settings.paths = e.target.checked; changed({ panel: false }); });
 $("#rulersChk").addEventListener("change", e => { project.settings.rulers = e.target.checked; fit(); scheduleAutosave(); });
-$("#dfsChk").addEventListener("change", e => { project.settings.dfs = e.target.checked; });
+$("#dfsChk").addEventListener("change", e => { project.settings.dfs = e.target.checked; $("#autoDfs").checked = e.target.checked; });
 $("#steerChk").addEventListener("change", e => { project.settings.steer = e.target.checked; changed({ panel: false }); });
 $("#mloChk").addEventListener("change", e => { project.settings.mlo = e.target.checked; changed({ panel: false }); });
 $("#reqSetSel").addEventListener("change", e => {
@@ -2486,7 +2488,59 @@ function openMaterialManager() {
   box.querySelector("[data-act=close]").onclick = closeModal;
 }
 
-// ---------- AI assistant ----------
+// ---------- Auto design (rule-based search in optimizer.js, no AI model) ----------
+function cleanAuto(a) {
+  a = a && typeof a === "object" ? a : {};
+  const d = AUTO_DEFAULTS;
+  return {
+    band: a.band === "view" || BAND_LIST.includes(a.band) ? a.band : d.band,
+    sig: a.sig === "auto" ? "auto" : AUTO_SIGS.includes(+a.sig) ? +a.sig : d.sig,
+    target: [0.8, 0.9, 0.95, 0.99].includes(+a.target) ? +a.target : d.target,
+    k: +a.k === 2 ? 2 : 1,
+    maxAps: Math.max(1, Math.min(50, Math.round(numOr(a.maxAps, d.maxAps)))),
+    keep: !!a.keep,
+    spacing: AUTO_SPACINGS.includes(+a.spacing) ? +a.spacing : d.spacing,
+    wallGap: AUTO_GAPS.includes(+a.wallGap) ? +a.wallGap : d.wallGap,
+    chans: a.chans == null ? d.chans : !!a.chans,
+    w5: a.w5 === "keep" || WIDTHS["5"].includes(+a.w5) ? (a.w5 === "keep" ? "keep" : +a.w5) : d.w5,
+  };
+}
+function autoOpts() { return project.settings.auto || (project.settings.auto = { ...AUTO_DEFAULTS }); }
+const autoBand = () => { const b = autoOpts().band; return b === "view" ? project.settings.band : b; };
+const autoSigText = () => autoOpts().sig === "auto" ? reqDbm() : autoOpts().sig;
+
+function renderAutoOpts() {
+  const o = autoOpts(), opt = (v, lbl) => `<option value="${v}">${lbl}</option>`;
+  $("#autoBand").innerHTML = opt("view", tf("autoBandView", { b: project.settings.band })) + BAND_LIST.map(b => opt(b, `${b} GHz`)).join("");
+  $("#autoSig").innerHTML = opt("auto", tf("autoSigReq", { r: reqDbm() })) + AUTO_SIGS.map(v => opt(v, `${v} dBm`)).join("");
+  $("#aiTarget").innerHTML = [0.8, 0.9, 0.95, 0.99].map(v => opt(v, Math.round(v * 100) + "%")).join("");
+  $("#autoK").innerHTML = opt(1, t("autoK1")) + opt(2, t("autoK2"));
+  $("#autoSpacing").innerHTML = AUTO_SPACINGS.map(v => opt(v, v ? `${v} m` : t("autoOff"))).join("");
+  $("#autoGap").innerHTML = AUTO_GAPS.map(v => opt(v, v ? `${v} m` : t("autoOff"))).join("");
+  $("#autoW5").innerHTML = opt("keep", t("autoW5Keep")) + WIDTHS["5"].map(w => opt(w, `${w} MHz`)).join("");
+  $("#autoBand").value = o.band; $("#autoSig").value = String(o.sig); $("#aiTarget").value = String(o.target);
+  $("#autoK").value = String(o.k); $("#aiMax").value = o.maxAps; $("#aiKeep").checked = o.keep;
+  $("#autoSpacing").value = String(o.spacing); $("#autoGap").value = String(o.wallGap);
+  $("#autoChans").checked = o.chans; $("#autoW5").value = String(o.w5); $("#autoDfs").checked = !!project.settings.dfs;
+}
+// every option writes straight into project.settings.auto
+for (const [id, key, read] of [["autoBand", "band", v => v], ["autoSig", "sig", v => v === "auto" ? v : +v], ["aiTarget", "target", Number],
+  ["autoK", "k", Number], ["aiMax", "maxAps", v => Math.max(1, Math.min(50, Math.round(+v) || 12))], ["autoSpacing", "spacing", Number],
+  ["autoGap", "wallGap", Number], ["autoW5", "w5", v => v === "keep" ? v : +v]]) {
+  $("#" + id).addEventListener("change", e => { autoOpts()[key] = read(e.target.value); scheduleAutosave(); });
+}
+$("#aiKeep").addEventListener("change", e => { autoOpts().keep = e.target.checked; });
+$("#autoChans").addEventListener("change", e => { autoOpts().chans = e.target.checked; });
+$("#autoDfs").addEventListener("change", e => { project.settings.dfs = e.target.checked; $("#dfsChk").checked = e.target.checked; });
+
+// Set the chosen 5 GHz width on every AP (all floors), then plan channels.
+function autoChannels() {
+  const w = autoOpts().w5;
+  if (w !== "keep") { syncActive(); for (const f of project.floors || [project]) for (const ap of f.aps || []) if (apTx(ap, "5") > 0) ap.w5 = w; }
+  assignChannelsAllFloors();
+}
+
+
 function renderAiModel() {
   const sel = $("#aiModel");
   if (!AP_BY_ID[project.newApModel]) project.newApModel = "generic-ax";
@@ -2519,19 +2573,22 @@ $("#btnAutoPlace").addEventListener("click", async () => {
   const btn = $("#btnAutoPlace"), bar = $("#aiProgress");
   btn.disabled = true; bar.hidden = false; bar.firstElementChild.style.width = "0";
   try {
-    const keep = $("#aiKeep").checked;
+    const o = autoOpts(), keep = o.keep, fixed = o.sig !== "auto";
+    const spec = AP_BY_ID[project.newApModel] || AP_BY_ID["generic-ax"];
+    if (!(apTx(spec, autoBand()) > 0)) { flash(tf("autoNoBand", { m: spec.model, b: autoBand() })); return; }
     const res = await autoPlace(project, {
-      band: project.settings.band, req: reqDbm(), reqAt: areaReqAt, target: +$("#aiTarget").value,
-      maxAps: Math.max(1, Math.min(50, +$("#aiMax").value || 12)), keep, modelId: project.newApModel,
+      band: autoBand(), req: fixed ? o.sig : reqDbm(), reqAt: fixed ? null : areaReqAt, target: o.target,
+      maxAps: o.maxAps, keep, modelId: project.newApModel, k: o.k,
+      spacing: o.spacing / project.mPerPx, wallGap: o.wallGap / project.mPerPx,
     }, p => { bar.firstElementChild.style.width = (p * 100).toFixed(0) + "%"; });
     if (!res.aps.length) { flash(t("aiNoGain")); return; }
     pushHistory();
     if (!keep) project.aps = [];
     for (const p of res.aps) project.aps.push(makeAp(p));
-    assignChannelsAllFloors();
+    if (o.chans) autoChannels();
     selection = null;
     changed();
-    flash(tf("aiPlaced", { n: res.aps.length, p: Math.round(res.coverage * 100), r: reqDbm() }));
+    flash(tf(o.k === 2 ? "autoPlaced2" : "aiPlaced", { n: res.aps.length, p: Math.round(res.coverage * 100), r: autoSigText() }));
   } finally {
     aiBusy = false; btn.disabled = false;
     setTimeout(() => { bar.hidden = true; }, 600);
@@ -2545,14 +2602,14 @@ $("#btnCapacity").addEventListener("click", async () => {
   aiBusy = true;
   try {
     pushHistory();
-    const n = await addApsForCapacity(project, project.settings.band, 30, makeAp);
-    if (n) { assignChannelsAllFloors(); changed(); }
+    const n = await addApsForCapacity(project, autoBand(), 30, makeAp);
+    if (n) { autoChannels(); changed(); }
     flash(n ? tf("aiCapAdded", { n }) : t("aiCapOk"));
   } finally { aiBusy = false; }
 });
 $("#btnChannels").addEventListener("click", () => {
   if (!project.aps.length) { flash(t("aiNeedAps")); return; }
-  pushHistory(); assignChannelsAllFloors(); changed(); flash(t("aiChannelsDone"));
+  pushHistory(); autoChannels(); changed(); flash(t("aiChannelsDone"));
 });
 
 $("#opacity").addEventListener("input", e => { project.settings.opacity = +e.target.value; requestRender(); scheduleAutosave(); });
@@ -2683,6 +2740,7 @@ function sanitizeOneFloor(data) {
       clientSS: Math.min(4, Math.max(1, Math.round(numOr(s.clientSS, bs.clientSS)))),
       reqSet: own(REQ_SETS, s.reqSet) ? s.reqSet : bs.reqSet,
       steer: s.steer == null ? bs.steer : !!s.steer, mlo: !!s.mlo,
+      auto: cleanAuto(s.auto),
     },
     reqCustom: data.reqCustom && typeof data.reqCustom === "object" ? Object.fromEntries(["signal", "snr", "rate", "aps", "cci", "sec"].map(k => [k, numOr(data.reqCustom[k], null)])) : null,
     newWallMat: own(MATERIALS, data.newWallMat) ? data.newWallMat : base.newWallMat,

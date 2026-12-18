@@ -296,3 +296,10 @@
 .viewdock.folded #viewSel, .viewdock.folded .legend { display: none; }
 .viewdock.folded .vd-fold svg { transform: rotate(180deg); }
 .viewdock.moved { right: auto; }
+
+/* Auto design card */
+.auto-lead { font-size: 12px; margin: -4px 0 10px; }
+.auto-h { margin: 14px 0 6px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.auto-h:first-of-type { margin-top: 4px; }
+.auto-how { margin: 6px 0 2px; padding-left: 18px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+.auto-how li { margin-bottom: 4px; }

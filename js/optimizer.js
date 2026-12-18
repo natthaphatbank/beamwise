@@ -1,10 +1,22 @@
-// AI helpers that run locally: AP auto-placement, channel planning, weak-area detection.
+// Auto design, all computed locally (rule-based search, no AI model): AP auto-placement,
+// channel planning, weak-area detection.
+
+// Auto design options (project.settings.auto, cleaned by cleanAuto in app.js).
+// band: "view" = the band on screen; sig: "auto" = the requirement (areas keep their own);
+// k: APs that must reach it (2 = roaming / voice); spacing / wallGap in m (0 = off);
+// w5: 5 GHz width set before channels are assigned ("keep" = each AP's own).
+const AUTO_DEFAULTS = { band: "view", sig: "auto", target: 0.95, k: 1, maxAps: 12, keep: false, spacing: 0, wallGap: 0, chans: true, w5: "keep" };
+const AUTO_SIGS = [-60, -65, -67, -70, -72, -75];
+const AUTO_SPACINGS = [0, 5, 8, 10, 15];
+const AUTO_GAPS = [0, 0.5, 1, 2];
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 
 /**
  * Greedy set-cover placement + one local refinement pass.
- * opts: { band, req (dBm), target (0..1), maxAps, keep (bool), modelId }
+ * opts: { band, req (dBm), reqAt (optional per-point requirement), target (0..1), maxAps, keep (bool), modelId,
+ *         k (1 = one AP must reach the requirement, 2 = two APs: for roaming / voice),
+ *         spacing (px, minimum distance between APs, 0 = off), wallGap (px, keep APs this far from walls) }
  * Returns { aps: [{x, y}], coverage, evaluated }.
  */
 async function autoPlace(project, opts, onProgress = () => {}) {
@@ -15,7 +27,12 @@ async function autoPlace(project, opts, onProgress = () => {}) {
   const mnt = mountForModel(spec);
   const srcAt = (x, y) => buildSource(rf, { ...probe, ...mnt, x, y });
   // best signal per cell from a set of prepared sources
-  const fill = (arr, srcs) => { for (const s of srcs) for (let i = 0; i < nc; i++) arr[i] = Math.max(arr[i], sourceRssi(rf, s, cells[2 * i], cells[2 * i + 1], arr[i])); };
+  const K = opts.k === 2 ? 2 : 1;
+  // c1 / c2 = strongest and second-strongest signal per cell; the requirement applies to the K-th
+  const add = (c1, c2, i, v) => { if (v > c1[i]) { c2[i] = c1[i]; c1[i] = v; } else if (v > c2[i]) c2[i] = v; };
+  const kth = (c1, c2, i) => K === 1 ? c1[i] : c2[i];
+  const kthWith = (c1, c2, i, v) => K === 1 ? Math.max(c1[i], v) : (v > c1[i] ? c1[i] : Math.max(c2[i], v));
+  const fill = (c1, c2, srcs) => { for (const s of srcs) for (let i = 0; i < nc; i++) add(c1, c2, i, sourceRssi(rf, s, cells[2 * i], cells[2 * i + 1], K === 1 ? c1[i] : c2[i])); };
   const mpp = project.mPerPx;
   const bw = box.x1 - box.x0, bh = box.y1 - box.y0;
 
@@ -31,18 +48,24 @@ async function autoPlace(project, opts, onProgress = () => {}) {
   for (let i = 0; i < nc; i++) reqMin = Math.min(reqMin, reqC[i]);
   const step = Math.max(Math.sqrt((bw * bh) / 300), 1 / mpp);
   const cands = [];
-  for (let y = box.y0 + step / 2; y < box.y1; y += step) for (let x = box.x0 + step / 2; x < box.x1; x += step) if (inAreas(project, x, y)) cands.push({ x, y });
+  const gap = Math.max(0, +opts.wallGap || 0);
+  const nearWall = (x, y) => gap > 0 && project.walls.some(w => segDist(x, y, w.x1, w.y1, w.x2, w.y2) < gap);
+  for (let y = box.y0 + step / 2; y < box.y1; y += step) for (let x = box.x0 + step / 2; x < box.x1; x += step) if (inAreas(project, x, y) && !nearWall(x, y)) cands.push({ x, y });
   if (!nc || !cands.length) return { aps: [], coverage: 0, evaluated: 0 };
 
   const hintPx = Math.max(1.5 / mpp, cell * 2);     // coarse corner-path hints: fast, close enough to rank candidates
   for (const s of existing) ensureHint(rf, s, project.plan, hintPx);
 
   // current best signal per cell (existing APs if kept)
-  const cover = new Float32Array(nc).fill(-Infinity);
+  const cover = new Float32Array(nc).fill(-Infinity), cover2 = new Float32Array(nc).fill(-Infinity);
   // APs on other floors always count, this floor's APs only if kept
   const others = existing.slice(project.aps.length);
   const kept = () => opts.keep ? existing : others;
-  fill(cover, kept());
+  fill(cover, cover2, kept());
+  // minimum distance between APs on this floor (kept ones included)
+  const spacing = Math.max(0, +opts.spacing || 0);
+  const fixedXY = opts.keep ? project.aps.map(a => ({ x: a.x, y: a.y })) : [];
+  const tooClose = (cd, list) => spacing > 0 && list.some(q => q !== cd && Math.hypot(q.x - cd.x, q.y - cd.y) < spacing);
 
   // signal map of every candidate (computed in chunks to keep the page responsive)
   const floor = reqMin - 25;
@@ -55,51 +78,63 @@ async function autoPlace(project, opts, onProgress = () => {}) {
     if (k % 4 === 0) { onProgress(0.85 * k / cands.length); await tick(); }
   }
 
-  const meets = c => { let m = 0; for (let i = 0; i < nc; i++) if (c[i] >= reqC[i]) m++; return m / nc; };
+  const meets = (c1, c2) => { let m = 0; for (let i = 0; i < nc; i++) if (kth(c1, c2, i) >= reqC[i]) m++; return m / nc; };
   const placed = [];
-  let coverage = meets(cover);
+  let coverage = meets(cover, cover2);
 
   while (coverage < opts.target && placed.length < opts.maxAps) {
     let best = null, bestScore = 0;
     for (const cd of cands) {
+      if (placed.includes(cd) || tooClose(cd, placed) || tooClose(cd, fixedXY)) continue;
       let gain = 0, soft = 0;
       for (let i = 0; i < nc; i++) {
-        const v = cd.v[i];
-        if (cover[i] < reqC[i] && v >= reqC[i]) gain++;
-        if (v > cover[i]) soft += Math.min(v - cover[i], 10);
+        const cur = kth(cover, cover2, i), nv = kthWith(cover, cover2, i, cd.v[i]);
+        if (cur < reqC[i] && nv >= reqC[i]) gain++;
+        // with 2 APs required, a cell's first AP is half the way there (else the first AP never scores)
+        else if (K === 2 && cur < reqC[i] && cover[i] < reqC[i] && cd.v[i] >= reqC[i]) gain += 0.5;
+        if (nv > cur) soft += Math.min(nv - cur, 10);
       }
       const score = gain + soft * 1e-4;
       if (score > bestScore) { bestScore = score; best = cd; }
     }
-    if (!best || bestScore < 1) break;                 // nothing meaningful left to gain
+    if (!best || bestScore < 0.5) break;               // nothing meaningful left to gain
     placed.push(best);
-    for (let i = 0; i < nc; i++) if (best.v[i] > cover[i]) cover[i] = best.v[i];
-    coverage = meets(cover);
+    for (let i = 0; i < nc; i++) add(cover, cover2, i, best.v[i]);
+    coverage = meets(cover, cover2);
   }
   onProgress(0.92); await tick();
 
   // refinement: nudge each new AP to a nearby candidate if total coverage improves
   if (placed.length > 1) {
-    const base = new Float32Array(nc);
+    const base = new Float32Array(nc), base2 = new Float32Array(nc);
     for (let p = 0; p < placed.length; p++) {
-      base.fill(-Infinity);
-      fill(base, kept());
-      placed.forEach((q, j) => { if (j !== p) for (let i = 0; i < nc; i++) if (q.v[i] > base[i]) base[i] = q.v[i]; });
-      const score = cd => { let m = 0; for (let i = 0; i < nc; i++) if (Math.max(base[i], cd.v[i]) >= reqC[i]) m++; return m; };
+      base.fill(-Infinity); base2.fill(-Infinity);
+      fill(base, base2, kept());
+      placed.forEach((q, j) => { if (j !== p) for (let i = 0; i < nc; i++) add(base, base2, i, q.v[i]); });
+      const score = cd => { let m = 0; for (let i = 0; i < nc; i++) if (kthWith(base, base2, i, cd.v[i]) >= reqC[i]) m++; return m; };
+      const rest = placed.filter((q, j) => j !== p);
       let cur = score(placed[p]);
       for (const cd of cands) {
         if (Math.hypot(cd.x - placed[p].x, cd.y - placed[p].y) > 3.2 * step || placed.includes(cd)) continue;
+        if (tooClose(cd, rest) || tooClose(cd, fixedXY)) continue;
         const s = score(cd);
         if (s > cur) { cur = s; placed[p] = cd; }
       }
     }
-    cover.fill(-Infinity);
-    fill(cover, kept());
-    for (const q of placed) for (let i = 0; i < nc; i++) if (q.v[i] > cover[i]) cover[i] = q.v[i];
-    coverage = meets(cover);
+    cover.fill(-Infinity); cover2.fill(-Infinity);
+    fill(cover, cover2, kept());
+    for (const q of placed) for (let i = 0; i < nc; i++) add(cover, cover2, i, q.v[i]);
+    coverage = meets(cover, cover2);
   }
   onProgress(1);
   return { aps: placed.map(q => ({ x: q.x, y: q.y })), coverage, evaluated: cands.length };
+}
+
+// distance from a point to a segment (px)
+function segDist(px, py, x1, y1, x2, y2) {
+  const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
+  const k = L ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L)) : 0;
+  return Math.hypot(px - x1 - k * dx, py - y1 - k * dy);
 }
 
 /**
