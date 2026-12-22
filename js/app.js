@@ -2579,6 +2579,13 @@ function cleanAuto(a) {
     wallGap: AUTO_GAPS.includes(+a.wallGap) ? +a.wallGap : d.wallGap,
     chans: a.chans == null ? d.chans : !!a.chans,
     w5: a.w5 === "keep" || WIDTHS["5"].includes(+a.w5) ? (a.w5 === "keep" ? "keep" : +a.w5) : d.w5,
+    w6: WIDTHS["6"].includes(+a.w6) ? +a.w6 : "keep",
+    ...Object.fromEntries(["tx24", "tx5", "tx6"].map(k => [k, Number.isFinite(+a[k]) && a[k] !== null && a[k] !== "" ? Math.min(36, Math.max(1, +a[k])) : null])),
+    h: a.h == null || a.h === "" ? null : Math.min(30, Math.max(0, numOr(a.h, 2.7))),
+    cap: !!a.cap,
+    p24: P24_PLANS.includes(a.p24) ? a.p24 : d.p24,
+    c5: Array.isArray(a.c5) ? a.c5.map(Number).filter(c => CH_ALL["5"].includes(c)) : null,
+    c6: Array.isArray(a.c6) ? a.c6.map(Number).filter(c => CH_ALL["6"].includes(c)) : null,
   };
 }
 function autoOpts() { return project.settings.auto || (project.settings.auto = { ...AUTO_DEFAULTS }); }
@@ -2587,26 +2594,19 @@ const autoSigText = () => autoOpts().sig === "auto" ? reqDbm() : autoOpts().sig;
 
 function renderAutoOpts() {
   const o = autoOpts(), opt = (v, lbl) => `<option value="${v}">${lbl}</option>`;
-  $("#autoBand").innerHTML = opt("view", tf("autoBandView", { b: project.settings.band })) + BAND_LIST.map(b => opt(b, `${b} GHz`)).join("");
-  $("#autoSig").innerHTML = opt("auto", tf("autoSigReq", { r: reqDbm() })) + AUTO_SIGS.map(v => opt(v, `${v} dBm`)).join("");
-  $("#aiTarget").innerHTML = [0.8, 0.9, 0.95, 0.99].map(v => opt(v, Math.round(v * 100) + "%")).join("");
-  $("#autoK").innerHTML = opt(1, t("autoK1")) + opt(2, t("autoK2"));
-  $("#autoSpacing").innerHTML = AUTO_SPACINGS.map(v => opt(v, v ? `${v} m` : t("autoOff"))).join("");
-  $("#autoGap").innerHTML = AUTO_GAPS.map(v => opt(v, v ? `${v} m` : t("autoOff"))).join("");
   $("#autoW5").innerHTML = opt("keep", t("autoW5Keep")) + WIDTHS["5"].map(w => opt(w, `${w} MHz`)).join("");
-  $("#autoBand").value = o.band; $("#autoSig").value = String(o.sig); $("#aiTarget").value = String(o.target);
-  $("#autoK").value = String(o.k); $("#aiMax").value = o.maxAps; $("#aiKeep").checked = o.keep;
-  $("#autoSpacing").value = String(o.spacing); $("#autoGap").value = String(o.wallGap);
-  $("#autoChans").checked = o.chans; $("#autoW5").value = String(o.w5); $("#autoDfs").checked = !!project.settings.dfs;
+  $("#autoW5").value = String(o.w5); $("#autoDfs").checked = !!project.settings.dfs;
+  renderAutoSummary();
 }
-// every option writes straight into project.settings.auto
-for (const [id, key, read] of [["autoBand", "band", v => v], ["autoSig", "sig", v => v === "auto" ? v : +v], ["aiTarget", "target", Number],
-  ["autoK", "k", Number], ["aiMax", "maxAps", v => Math.max(1, Math.min(50, Math.round(+v) || 12))], ["autoSpacing", "spacing", Number],
-  ["autoGap", "wallGap", Number], ["autoW5", "w5", v => v === "keep" ? v : +v]]) {
-  $("#" + id).addEventListener("change", e => { autoOpts()[key] = read(e.target.value); scheduleAutosave(); });
+// One line on the Auto design card: what the auto-planner will use (its dialog holds the settings).
+function renderAutoSummary() {
+  const el = $("#autoSummary");
+  if (!el) return;
+  const o = autoOpts(), spec = AP_BY_ID[project.newApModel] || AP_BY_ID["generic-ax"];
+  el.textContent = [`${spec.brand} ${spec.model}`, `${autoBand()} GHz`, `${autoSigText()} dBm`, `${Math.round(o.target * 100)}%`,
+    o.k === 2 ? t("plOptMob") : "", o.cap ? t("plOptCap") : ""].filter(Boolean).join(" · ");
 }
-$("#aiKeep").addEventListener("change", e => { autoOpts().keep = e.target.checked; });
-$("#autoChans").addEventListener("change", e => { autoOpts().chans = e.target.checked; });
+$("#autoW5").addEventListener("change", e => { const v = e.target.value; autoOpts().w5 = v === "keep" ? v : +v; scheduleAutosave(); });
 $("#autoDfs").addEventListener("change", e => { project.settings.dfs = e.target.checked; $("#dfsChk").checked = e.target.checked; });
 
 // Set the chosen 5 GHz width on every AP (all floors), then plan channels.
@@ -2617,20 +2617,11 @@ function autoChannels() {
 }
 
 
+// The model new APs and the auto-planner use changed somewhere: refresh what shows it.
 function renderAiModel() {
-  const sel = $("#aiModel");
   if (!AP_BY_ID[project.newApModel]) project.newApModel = "generic-ax";
-  sel.innerHTML = modelOptions(project.newApModel, false, $("#aiModelSearchBox input")?.value || "");
-  sel.value = project.newApModel;
-  const box = $("#aiModelSearchBox");
-  if (!box.firstChild) {
-    box.innerHTML = modelSearchHtml("aiModelSearch");
-    wireModelSearch($("#aiModelSearch"), sel, () => project.newApModel, false);
-  }
-  $("#aiModelSearch").placeholder = tf("searchModels", { n: AP_MODELS.length });
-  $("#aiModelSearchBox [data-manage-models]").textContent = t("manageModels");
+  renderAutoSummary();
 }
-$("#aiModel").addEventListener("change", e => { project.newApModel = e.target.value; scheduleAutosave(); });
 
 // Requirement at a point (dBm, margin included): the area's own value, else the project's.
 function areaReqAt(x, y) {
@@ -2642,34 +2633,7 @@ function areaReqAt(x, y) {
   return reqDbm();
 }
 let aiBusy = false;
-$("#btnAutoPlace").addEventListener("click", async () => {
-  if (aiBusy) return;
-  if (!project.walls.length) { flash(t("aiNeedWalls")); return; }
-  aiBusy = true;
-  const btn = $("#btnAutoPlace"), bar = $("#aiProgress");
-  btn.disabled = true; bar.hidden = false; bar.firstElementChild.style.width = "0";
-  try {
-    const o = autoOpts(), keep = o.keep, fixed = o.sig !== "auto";
-    const spec = AP_BY_ID[project.newApModel] || AP_BY_ID["generic-ax"];
-    if (!(apTx(spec, autoBand()) > 0)) { flash(tf("autoNoBand", { m: spec.model, b: autoBand() })); return; }
-    const res = await autoPlace(project, {
-      band: autoBand(), req: fixed ? o.sig : reqDbm(), reqAt: fixed ? null : areaReqAt, target: o.target,
-      maxAps: o.maxAps, keep, modelId: project.newApModel, k: o.k,
-      spacing: o.spacing / project.mPerPx, wallGap: o.wallGap / project.mPerPx,
-    }, p => { bar.firstElementChild.style.width = (p * 100).toFixed(0) + "%"; });
-    if (!res.aps.length) { flash(t("aiNoGain")); return; }
-    pushHistory();
-    if (!keep) project.aps = [];
-    for (const p of res.aps) project.aps.push(makeAp(p));
-    if (o.chans) autoChannels();
-    selection = null;
-    changed();
-    flash(tf(o.k === 2 ? "autoPlaced2" : "aiPlaced", { n: res.aps.length, p: Math.round(res.coverage * 100), r: autoSigText() }));
-  } finally {
-    aiBusy = false; btn.disabled = false;
-    setTimeout(() => { bar.hidden = true; }, 600);
-  }
-});
+$("#btnAutoPlace").addEventListener("click", () => openAutoPlanner());
 
 $("#btnCapacity").addEventListener("click", async () => {
   if (aiBusy) return;

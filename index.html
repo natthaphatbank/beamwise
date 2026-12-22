@@ -151,21 +151,8 @@
         <h3 data-i18n="aiTitle"></h3>
         <p class="empty auto-lead" data-i18n="autoLead"></p>
         <h4 class="auto-h" data-i18n="autoPlaceH"></h4>
-        <label class="row"><span data-i18n="aiModelUsed"></span><select id="aiModel"></select></label>
-        <div id="aiModelSearchBox"></div>
-        <label class="row"><span data-i18n="autoBand"></span><select id="autoBand"></select></label>
-        <label class="row"><span data-i18n="autoSig"></span><select id="autoSig"></select></label>
-        <label class="row"><span data-i18n="aiTarget"></span><select id="aiTarget"></select></label>
-        <label class="row"><span data-i18n="autoK"></span><select id="autoK"></select></label>
-        <label class="row"><span data-i18n="aiMaxAps"></span><input type="number" id="aiMax" min="1" max="50" value="12"></label>
-        <label class="row check"><span data-i18n="aiKeep"></span><input type="checkbox" id="aiKeep"></label>
-        <details class="adv" id="autoMore">
-          <summary data-i18n="autoMore"></summary>
-          <label class="row"><span data-i18n="autoSpacing"></span><select id="autoSpacing"></select></label>
-          <label class="row"><span data-i18n="autoGap"></span><select id="autoGap"></select></label>
-          <label class="row check"><span data-i18n="autoChans"></span><input type="checkbox" id="autoChans"></label>
-        </details>
-        <button class="btn primary" id="btnAutoPlace" data-i18n="aiAutoPlace"></button>
+        <p class="unit" id="autoSummary"></p>
+        <button class="btn primary" id="btnAutoPlace" data-i18n="plOpen"></button>
         <div class="progress" id="aiProgress" hidden><div></div></div>
         <h4 class="auto-h" data-i18n="autoChanH"></h4>
         <label class="row"><span data-i18n="autoW5"></span><select id="autoW5"></select></label>
@@ -274,6 +261,7 @@
   <script src="js/templates.js"></script>
   <script src="js/notes.js"></script>
   <script src="js/instruments.js"></script>
+  <script src="js/autoplan.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

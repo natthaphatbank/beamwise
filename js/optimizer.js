@@ -5,7 +5,10 @@
 // band: "view" = the band on screen; sig: "auto" = the requirement (areas keep their own);
 // k: APs that must reach it (2 = roaming / voice); spacing / wallGap in m (0 = off);
 // w5: 5 GHz width set before channels are assigned ("keep" = each AP's own).
-const AUTO_DEFAULTS = { band: "view", sig: "auto", target: 0.95, k: 1, maxAps: 12, keep: false, spacing: 0, wallGap: 0, chans: true, w5: "keep" };
+const AUTO_DEFAULTS = { band: "view", sig: "auto", target: 0.95, k: 1, maxAps: 12, keep: false, spacing: 0, wallGap: 0, chans: true, w5: "keep",
+  // auto-planner dialog (autoplan.js): power / height for new APs (null = model), capacity step,
+  // 2.4 GHz channel plan, allowed 5 / 6 GHz channels (null = every allowed one) and 6 GHz width
+  tx24: null, tx5: null, tx6: null, h: null, cap: false, p24: "1,6,11", c5: null, c6: null, w6: "keep" };
 const AUTO_SIGS = [-60, -65, -67, -70, -72, -75];
 const AUTO_SPACINGS = [0, 5, 8, 10, 15];
 const AUTO_GAPS = [0, 0.5, 1, 2];
@@ -23,8 +26,10 @@ async function autoPlace(project, opts, onProgress = () => {}) {
   const { rf, sources: existing } = modelFor(project, opts.band);
   const box = buildingBox(project);
   const spec = AP_BY_ID[opts.modelId] || AP_BY_ID["generic-ax"];
-  const probe = { ...spec, ch5: 36, ch6: 1 };
-  const mnt = mountForModel(spec);
+  // opts.over: the planner's own power / height for the new APs ({ tx24, tx5, tx6, h }, unset = model)
+  const over = Object.fromEntries(Object.entries(opts.over || {}).filter(([, v]) => v != null));
+  const probe = { ...spec, ch5: 36, ch6: 1, ...over };
+  const mnt = { ...mountForModel(spec), ...(over.h != null ? { h: over.h } : {}) };
   const srcAt = (x, y) => buildSource(rf, { ...probe, ...mnt, x, y });
   // best signal per cell from a set of prepared sources
   const K = opts.k === 2 ? 2 : 1;

@@ -90,10 +90,28 @@ function overlapFrac(victim, interferer) {
 // Non-overlapping channel plan for the optimizer (primary channel of each block). On 5 GHz the
 // upper band (149+) comes first: Thailand allows 30 dBm EIRP there against 23 dBm on 36–64.
 const upperFirst = list => [...list.filter(c => c >= 149), ...list.filter(c => c < 52), ...list.filter(c => c >= 52 && c < 149)];
+// The auto-planner's channel choices (project.settings.auto: p24, c5, c6) narrow these plans;
+// a block is used only when every 20 MHz channel in it is chosen.
+const P24_PLANS = ["1,6,11", "1,4,8,11", "1,7,13", "1,5,9,13"];
+function chosenChannels(b) {
+  const a = typeof project !== "undefined" ? project?.settings?.auto : null;
+  if (!a) return null;
+  if (b === "2.4") return P24_PLANS.includes(a.p24) ? a.p24.split(",").map(Number) : null;
+  const l = a["c" + BK[b]];
+  return Array.isArray(l) && l.length ? new Set(l) : null;
+}
 function channelPlan(b, w, dfs) {
-  if (b === "2.4") return [1, 6, 11];
-  if (b === "5") return upperFirst(channelPlan5(w, dfs));
-  return channelPlan6(w);
+  const pick = chosenChannels(b);
+  if (b === "2.4") {
+    const ok = regChannels("2.4");
+    return pick && pick.every(c => ok.includes(c)) ? pick : [1, 6, 11];
+  }
+  // chosen 5 GHz channels replace the DFS switch: DFS channels count only if they are chosen
+  const raw = b === "5" ? channelPlan5(w, pick ? true : dfs) : channelPlan6(w);
+  const inBlock = c => Array.from({ length: Math.max(1, w / 20) }, (_, i) => c + 4 * i).every(x => pick.has(x));
+  const out = pick ? raw.filter(inBlock) : raw;
+  const list = out.length ? out : raw;                // nothing fits the choice: fall back to every allowed one
+  return b === "5" ? upperFirst(list) : list;
 }
 function channelPlan5(w, dfs) {
   const ok = regChannels("5");

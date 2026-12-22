@@ -321,3 +321,47 @@
 .tag-chip button { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 14px; line-height: 1; padding: 0 3px; }
 .tag-add input { flex: 1 1 auto; min-width: 0; }
 .tag-add .btn { width: auto; margin: 0; padding: 4px 12px; }
+
+/* auto-planner dialog (autoplan.js) */
+.auto-planner { width: min(820px, 100%); }
+.ap-plan-h { text-transform: uppercase; letter-spacing: .06em; font-size: 15px; }
+.ap-plan-lead { max-width: 64ch; }
+.ap-plan-main { display: grid; gap: 8px; max-width: 420px; margin: 6px 0 14px; }
+.ap-plan-main p { margin: 0; }
+.ap-plan-lbl { font-weight: 600; font-size: 13px; }
+.ap-plan-main .link-btn { justify-self: start; font-size: 13px; }
+.pl-sub { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.pl-sub h3 { margin: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+.pl-back { background: none; border: 1px solid var(--line); border-radius: 6px; width: 28px; height: 28px; font-size: 18px; line-height: 1; cursor: pointer; color: var(--text); }
+.pl-grid { display: grid; grid-template-columns: 190px 1fr; gap: 14px 18px; align-items: start; }
+.pl-k { font-weight: 600; font-size: 13px; padding-top: 6px; }
+.pl-txs { display: flex; flex-wrap: wrap; gap: 14px; }
+.pl-tx { display: grid; gap: 3px; }
+.pl-tx input { width: 84px; }
+.pl-tx small, .pl-grid small { color: var(--muted); font-size: 11px; }
+.pl-band { font-size: 12px; color: var(--muted); }
+.pl-inline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pl-inline input { width: 84px; }
+.pl-areas { width: 100%; border-collapse: collapse; font-size: 12px; }
+.pl-areas th { text-align: left; font-weight: 600; text-transform: uppercase; font-size: 11px; color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
+.pl-areas td { padding: 5px 6px; border-bottom: 1px solid var(--line); }
+.switch { width: 36px; height: 20px; border-radius: 10px; border: 0; background: var(--line); position: relative; cursor: pointer; padding: 0; flex: none; }
+.switch span { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.switch.on { background: var(--accent); }
+.switch.on span { left: 18px; }
+.sw-lbl { font-size: 12px; min-width: 2.5em; }
+.pl-chans h4 { margin: 10px 0 4px; font-size: 13px; }
+.pl-chans h4:first-child { margin-top: 4px; }
+.pl-selall { display: flex; gap: 14px; margin-bottom: 4px; }
+.pl-unii { display: grid; grid-template-columns: 72px 1fr; gap: 8px; align-items: start; margin: 4px 0; }
+.pl-unii-n { font-size: 11px; color: var(--muted); padding-top: 5px; }
+.pl-chips, .pl-radios { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.pl-chips { gap: 4px; }
+.pl-radios label { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+.ch-chip { min-width: 34px; padding: 3px 5px; border-radius: 5px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 12px; cursor: pointer; }
+.ch-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.ch-chip:disabled { opacity: .3; cursor: default; }
+.pl-w { margin-top: 8px; }
+.pl-place .row { margin: 0 0 6px; }
+.auto-planner .progress { margin-top: 10px; }
+@media (max-width: 640px) { .pl-grid { grid-template-columns: 1fr; gap: 6px; } .pl-k { padding-top: 10px; } }
