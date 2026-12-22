@@ -1,5 +1,21 @@
 // Beamwise — main app: state, canvas rendering, tools, files.
 
+// Build stamp, the same as <html data-build> in index.html: change both on every release that
+// changes the page. An old index.html from a cache next to a new app.js (or the other way round)
+// leaves controls empty, so a mismatch reloads the page once from the network.
+const BUILD = "2026-12-22b";
+(function checkBuild() {
+  const page = document.documentElement.dataset.build || "";
+  const key = "bw-build-reload";
+  if (page === BUILD) { sessionStorage.removeItem(key); return; }
+  if (sessionStorage.getItem(key) === BUILD) return;          // reloaded once already: carry on
+  sessionStorage.setItem(key, BUILD);
+  let gone = false;
+  const go = () => { if (!gone) { gone = true; location.reload(); } };
+  setTimeout(go, 1500);                                       // do not wait long for the cache
+  if (typeof caches !== "undefined") caches.keys().then(ks => Promise.all(ks.map(k => caches.delete(k)))).then(go, go); else go();
+})();
+
 const $ = sel => document.querySelector(sel);
 const canvas = $("#canvas");
 const ctx = canvas.getContext("2d");
