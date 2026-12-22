@@ -11,33 +11,40 @@
 
 // Attenuation per wall crossing at normal incidence, in dB, at 2.4 GHz, 5 GHz and 6 GHz.
 // Typical published values; calibrate with a site survey for real projects.
-// Brick, interior window and thick window use Ekahau AI Pro's default wall types (brick 10 dB,
-// interior window 1 dB, thick window 3 dB), the same on every band as Ekahau lists them, so a
-// design matches what the same plan shows in Ekahau.
-// The others were checked against ITU-R P.2040-3 material parameters (multi-layer slab
-// transmission, typical Thai build-ups): drywall, glass, concrete and heavy concrete agree.
-// AAC is not in P.2040 and wood doors are uncertain, so those stay at the typical values.
-// Display names live in i18n.js (mat_<key>).
-// db6 (6 GHz) follows the same P.2040 trend a little above 5 GHz.
+// Materials marked "Ekahau" use Ekahau AI Pro's default wall types (from its wall type list,
+// 2026-12), one value on every band as Ekahau lists them, so a plan gives the same losses in both
+// tools. The others (glass, low-E, wood, AAC, heavy concrete, metal, double brick, glass door)
+// have no Ekahau default: glass and heavy concrete were checked against ITU-R P.2040-3 material
+// parameters; AAC and wood stay at typical values; double brick is set above Ekahau's brick.
+// Display names live in i18n.js / i18n-radio.js (mat_<key>).
 const MATERIALS = {
-  drywall:  { db24: 3,  db5: 4,  db6: 4.5, color: "#9fb4d9" },
+  drywall:  { db24: 3,  db5: 3,  db6: 3,   color: "#9fb4d9" },   // Ekahau "Wall, Dry"
   glass:    { db24: 3,  db5: 5,  db6: 5.5, color: "#5fd0e8" },
   lowe:     { db24: 25, db5: 32, db6: 34,  color: "#2fa3b8" },   // low-E / metal-coated glazing
   wood:     { db24: 4,  db5: 6,  db6: 7,   color: "#c79a5b" },
   aac:      { db24: 6,  db5: 9,  db6: 10,  color: "#d9c27a" },
-  brick:    { db24: 10, db5: 10, db6: 10,  color: "#e0835a" },   // Ekahau "Wall, brick"
-  concrete: { db24: 12, db5: 18, db6: 20,  color: "#b0b0b0" },
+  brick:    { db24: 10, db5: 10, db6: 10,  color: "#e0835a" },   // Ekahau "Wall, Brick"
+  concrete: { db24: 12, db5: 12, db6: 12,  color: "#b0b0b0" },   // Ekahau "Wall, Concrete"
   concreteHeavy: { db24: 20, db5: 28, db6: 31, color: "#8a8a8a" }, // ≥ 25 cm reinforced / shear wall
   metal:    { db24: 20, db5: 26, db6: 28,  color: "#ff5c8a" },
-  block:    { db24: 8,  db5: 11, db6: 12,  color: "#c9a27e" },   // hollow concrete block
-  brickDouble: { db24: 9, db5: 12, db6: 13, color: "#c4623b" },  // double brick wall
-  elevator: { db24: 25, db5: 32, db6: 35,  color: "#e0457b" },   // elevator shaft / lift car
+  block:    { db24: 5,  db5: 5,  db6: 5,   color: "#c9a27e" },   // Ekahau "Wall, Cinder Block"
+  brickDouble: { db24: 15, db5: 15, db6: 15, color: "#c4623b" }, // double brick wall (1.5 × Ekahau brick)
+  elevator: { db24: 30, db5: 30, db6: 30,  color: "#e0457b" },   // Ekahau "Elevator Shaft"
+  marble:   { db24: 6,  db5: 6,  db6: 6,   color: "#e8a598" },   // Ekahau "Marble"
+  cubicle:  { db24: 1,  db5: 1,  db6: 1,   color: "#d8d8d8" },   // Ekahau "Cubicle"
+  bookshelf:{ db24: 2,  db5: 2,  db6: 2,   color: "#e9954a" },   // Ekahau "Bookshelf"
+  shelfRetail:    { db24: 5,  db5: 5,  db6: 5,  color: "#3ccf6e" }, // Ekahau "Shelf, Retail"
+  shelfWarehouse: { db24: 27, db5: 27, db6: 27, color: "#5a6470" }, // Ekahau "Shelf, Warehouse"
   // doors and windows (drawn as such; inserted into walls with the Door / window tool)
-  doorWood: { db24: 4,  db5: 6,  db6: 7,   color: "#a7743a", door: true },
+  doorWood: { db24: 4,  db5: 4,  db6: 4,   color: "#a7743a", door: true },   // Ekahau "Door, Hollow Wood"
+  doorSolid:{ db24: 6,  db5: 6,  db6: 6,   color: "#8a5a2b", door: true },   // Ekahau "Door, Solid Wood"
+  doorOffice:{ db24: 4, db5: 4,  db6: 4,   color: "#c9b46a", door: true },   // Ekahau "Door, Interior Office"
+  doorThin: { db24: 2,  db5: 2,  db6: 2,   color: "#3d7fb8", door: true },   // Ekahau "Door, Thin"
   doorGlass:{ db24: 3,  db5: 5,  db6: 5.5, color: "#4fb3d9", door: true },
-  fireDoor: { db24: 12, db5: 16, db6: 18,  color: "#d6336c", door: true },   // steel fire door
-  window:   { db24: 1,  db5: 1,  db6: 1,   color: "#7fdbff", window: true },   // Ekahau "Window, interior"
-  windowThick: { db24: 3, db5: 3, db6: 3, color: "#3fb0d8", window: true }, // Ekahau "Window, thick"
+  fireDoor: { db24: 13, db5: 13, db6: 13,  color: "#d6336c", door: true },   // Ekahau "Door, Steel Fire/Exit"
+  doorRollup:{ db24: 11, db5: 11, db6: 11, color: "#7d8aa3", door: true },   // Ekahau "Door, Steel Rollup"
+  window:   { db24: 1,  db5: 1,  db6: 1,   color: "#7fdbff", window: true },   // Ekahau "Window, Interior"
+  windowThick: { db24: 3, db5: 3, db6: 3, color: "#3fb0d8", window: true }, // Ekahau "Window, Thick"
 };
 const BUILTIN_MATERIALS = Object.keys(MATERIALS);
 // Name shown for a material: user materials carry their own, built-ins are translated.

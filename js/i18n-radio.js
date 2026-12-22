@@ -1,6 +1,7 @@
-// UI text for the Ekahau-style AP panel (radios, mounting, colour, tags) and its wall types.
+// UI text for the Ekahau-style AP panel (radios, mounting, colour, tags) and Ekahau's wall type names.
 const I18N_RADIO = {
   th: {
+    mat_drywall: "ผนังยิปซัม", mat_brick: "ผนังอิฐ", mat_concrete: "ผนังคอนกรีต", mat_block: "ผนังบล็อกคอนกรีต", mat_elevator: "ช่องลิฟต์", mat_marble: "หินอ่อน", mat_cubicle: "ฉากกั้นโต๊ะทำงาน", mat_bookshelf: "ชั้นหนังสือ", mat_shelfRetail: "ชั้นวางสินค้า (ร้านค้า)", mat_shelfWarehouse: "ชั้นวางสินค้า (โกดัง)", mat_doorWood: "ประตูไม้กลวง", mat_doorSolid: "ประตูไม้จริง", mat_doorOffice: "ประตูห้องทำงาน", mat_doorThin: "ประตูบาง", mat_fireDoor: "ประตูเหล็กหนีไฟ", mat_doorRollup: "ประตูม้วนเหล็ก",
     patBuiltin: "ของผู้ผลิต",
     fadingLbl: "สัญญาณแกว่งตามจุด (สะท้อน เฟอร์นิเจอร์ คน)", fadingOff: "ปิด",
     mount: "การติดตั้ง", mount_ceiling: "เพดาน", mount_wall: "ผนัง", mount_floor: "พื้น / โต๊ะ",
@@ -12,6 +13,7 @@ const I18N_RADIO = {
     kindLbl: "ชนิดเสาในตัว", kind_ap: "แบบติดเพดาน (ยิงลง)", kind_omni: "รอบทิศ (เสาตั้ง)", kind_dir: "ทิศทาง (ในตัว)",
   },
   en: {
+    mat_drywall: "Wall, dry", mat_brick: "Wall, brick", mat_concrete: "Wall, concrete", mat_block: "Wall, cinder block", mat_elevator: "Elevator shaft", mat_marble: "Marble", mat_cubicle: "Cubicle", mat_bookshelf: "Bookshelf", mat_shelfRetail: "Shelf, retail", mat_shelfWarehouse: "Shelf, warehouse", mat_doorWood: "Door, hollow wood", mat_doorSolid: "Door, solid wood", mat_doorOffice: "Door, interior office", mat_doorThin: "Door, thin", mat_fireDoor: "Door, steel fire / exit", mat_doorRollup: "Door, steel rollup",
     patBuiltin: "published by the vendor",
     fadingLbl: "Spot-to-spot variation (reflections, furniture, people)", fadingOff: "Off",
     mount: "Mounting", mount_ceiling: "Ceiling", mount_wall: "Wall", mount_floor: "Floor / desk",
@@ -23,6 +25,7 @@ const I18N_RADIO = {
     kindLbl: "Built-in antenna", kind_ap: "Ceiling-style (down)", kind_omni: "Omni (upright)", kind_dir: "Directional (built-in)",
   },
   zh: {
+    mat_drywall: "石膏板墙", mat_brick: "砖墙", mat_concrete: "混凝土墙", mat_block: "煤渣砖墙", mat_elevator: "电梯井", mat_marble: "大理石", mat_cubicle: "办公隔断", mat_bookshelf: "书架", mat_shelfRetail: "货架（零售）", mat_shelfWarehouse: "货架（仓库）", mat_doorWood: "空心木门", mat_doorSolid: "实木门", mat_doorOffice: "办公室门", mat_doorThin: "薄门", mat_fireDoor: "钢制防火门", mat_doorRollup: "钢制卷帘门",
     patBuiltin: "厂商发布",
     fadingLbl: "逐点信号波动（反射、家具、人员）", fadingOff: "关闭",
     mount: "安装方式", mount_ceiling: "吸顶", mount_wall: "壁挂", mount_floor: "地面 / 桌面",
@@ -34,6 +37,7 @@ const I18N_RADIO = {
     kindLbl: "内置天线", kind_ap: "吸顶型（向下）", kind_omni: "全向（竖直）", kind_dir: "定向（内置）",
   },
   ja: {
+    mat_drywall: "乾式壁", mat_brick: "レンガ壁", mat_concrete: "コンクリート壁", mat_block: "シンダーブロック壁", mat_elevator: "エレベーターシャフト", mat_marble: "大理石", mat_cubicle: "パーティション", mat_bookshelf: "本棚", mat_shelfRetail: "陳列棚（店舗）", mat_shelfWarehouse: "ラック（倉庫）", mat_doorWood: "中空木製ドア", mat_doorSolid: "無垢材ドア", mat_doorOffice: "室内オフィスドア", mat_doorThin: "薄いドア", mat_fireDoor: "鋼製防火ドア", mat_doorRollup: "鋼製シャッター",
     patBuiltin: "メーカー公開",
     fadingLbl: "場所ごとの変動（反射・家具・人）", fadingOff: "オフ",
     mount: "設置", mount_ceiling: "天井", mount_wall: "壁", mount_floor: "床 / 机",
@@ -45,6 +49,7 @@ const I18N_RADIO = {
     kindLbl: "内蔵アンテナ", kind_ap: "天井型（下向き）", kind_omni: "無指向（垂直）", kind_dir: "指向性（内蔵）",
   },
   ko: {
+    mat_drywall: "건식 벽", mat_brick: "벽돌 벽", mat_concrete: "콘크리트 벽", mat_block: "시멘트 블록 벽", mat_elevator: "엘리베이터 샤프트", mat_marble: "대리석", mat_cubicle: "칸막이", mat_bookshelf: "책장", mat_shelfRetail: "진열대(매장)", mat_shelfWarehouse: "랙(창고)", mat_doorWood: "중공 목재 문", mat_doorSolid: "원목 문", mat_doorOffice: "사무실 문", mat_doorThin: "얇은 문", mat_fireDoor: "강철 방화문", mat_doorRollup: "강철 셔터",
     patBuiltin: "제조사 공개",
     fadingLbl: "지점별 변동(반사, 가구, 사람)", fadingOff: "끄기",
     mount: "설치", mount_ceiling: "천장", mount_wall: "벽", mount_floor: "바닥 / 책상",
@@ -56,6 +61,7 @@ const I18N_RADIO = {
     kindLbl: "내장 안테나", kind_ap: "천장형(아래로)", kind_omni: "무지향(수직)", kind_dir: "지향성(내장)",
   },
   vi: {
+    mat_drywall: "Tường thạch cao", mat_brick: "Tường gạch", mat_concrete: "Tường bê tông", mat_block: "Tường gạch xỉ", mat_elevator: "Giếng thang máy", mat_marble: "Đá cẩm thạch", mat_cubicle: "Vách ngăn bàn làm việc", mat_bookshelf: "Kệ sách", mat_shelfRetail: "Kệ hàng (bán lẻ)", mat_shelfWarehouse: "Kệ hàng (kho)", mat_doorWood: "Cửa gỗ rỗng", mat_doorSolid: "Cửa gỗ đặc", mat_doorOffice: "Cửa văn phòng", mat_doorThin: "Cửa mỏng", mat_fireDoor: "Cửa thép chống cháy", mat_doorRollup: "Cửa cuốn thép",
     patBuiltin: "do hãng công bố",
     fadingLbl: "Dao động theo vị trí (phản xạ, đồ đạc, người)", fadingOff: "Tắt",
     mount: "Lắp đặt", mount_ceiling: "Trần", mount_wall: "Tường", mount_floor: "Sàn / bàn",
@@ -67,6 +73,7 @@ const I18N_RADIO = {
     kindLbl: "Ăng-ten tích hợp", kind_ap: "Kiểu ốp trần (hướng xuống)", kind_omni: "Đa hướng (dựng đứng)", kind_dir: "Định hướng (tích hợp)",
   },
   lo: {
+    mat_drywall: "ຝາຍິບຊຳ", mat_brick: "ຝາດິນຈີ່", mat_concrete: "ຝາຄອນກີດ", mat_block: "ຝາບລັອກ", mat_elevator: "ຊ່ອງລິຟ", mat_marble: "ຫີນອ່ອນ", mat_cubicle: "ຝາກັ້ນໂຕະເຮັດວຽກ", mat_bookshelf: "ຊັ້ນປຶ້ມ", mat_shelfRetail: "ຊັ້ນວາງສິນຄ້າ (ຮ້ານ)", mat_shelfWarehouse: "ຊັ້ນວາງສິນຄ້າ (ສາງ)", mat_doorWood: "ປະຕູໄມ້ກວງ", mat_doorSolid: "ປະຕູໄມ້ແທ້", mat_doorOffice: "ປະຕູຫ້ອງການ", mat_doorThin: "ປະຕູບາງ", mat_fireDoor: "ປະຕູເຫຼັກໜີໄຟ", mat_doorRollup: "ປະຕູມ້ວນເຫຼັກ",
     patBuiltin: "ຂອງຜູ້ຜະລິດ",
     fadingLbl: "ສັນຍານແກວ່ງຕາມຈຸດ (ສະທ້ອນ, ເຟີນີເຈີ, ຄົນ)", fadingOff: "ປິດ",
     mount: "ການຕິດຕັ້ງ", mount_ceiling: "ເພດານ", mount_wall: "ຝາ", mount_floor: "ພື້ນ / ໂຕະ",
@@ -78,6 +85,7 @@ const I18N_RADIO = {
     kindLbl: "ເສົາໃນຕົວ", kind_ap: "ແບບຕິດເພດານ (ລົງລຸ່ມ)", kind_omni: "ຮອບທິດ (ເສົາຕັ້ງ)", kind_dir: "ທິດທາງ (ໃນຕົວ)",
   },
   my: {
+    mat_drywall: "ဂျစ်ဆမ် နံရံ", mat_brick: "အုတ်နံရံ", mat_concrete: "ကွန်ကရစ် နံရံ", mat_block: "ဘလောက် နံရံ", mat_elevator: "ဓာတ်လှေကား တွင်း", mat_marble: "စကျင်ကျောက်", mat_cubicle: "ရုံးခန်းကန့်", mat_bookshelf: "စာအုပ်စင်", mat_shelfRetail: "ကုန်စင် (ဆိုင်)", mat_shelfWarehouse: "ကုန်စင် (ဂိုဒေါင်)", mat_doorWood: "အခေါင်းပါ သစ်သားတံခါး", mat_doorSolid: "သစ်သားအစစ် တံခါး", mat_doorOffice: "ရုံးခန်း တံခါး", mat_doorThin: "ပါးသော တံခါး", mat_fireDoor: "သံ မီးဘေးကာ တံခါး", mat_doorRollup: "သံ လိပ်တံခါး",
     patBuiltin: "ထုတ်လုပ်သူ ထုတ်ပြန်",
     fadingLbl: "နေရာအလိုက် အချက်ပြ အပြောင်းအလဲ (ရောင်ပြန်၊ ပရိဘောဂ၊ လူ)", fadingOff: "ပိတ်",
     mount: "တပ်ဆင်ပုံ", mount_ceiling: "မျက်နှာကျက်", mount_wall: "နံရံ", mount_floor: "ကြမ်းပြင် / စားပွဲ",
