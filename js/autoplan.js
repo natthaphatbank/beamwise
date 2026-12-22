@@ -62,8 +62,8 @@ function renderAutoPlanner() {
     const txCell = b => { const k = BK[b], m = +spec["tx" + k] || 0, v = planTx(b);
       const e = m > 0 ? apEirp({ ...spec, ["tx" + k]: v, ch5: 36, ch6: 1 }, b, project.settings.capNbtc) : -Infinity;
       return `<div class="pl-tx"><span class="pl-band">${b} GHz</span>
-        <input type="number" data-tx="${b}" min="1" max="36" step="1" value="${m > 0 ? v : ""}" ${m > 0 ? "" : "disabled"}>
-        <small>${m > 0 ? `= ${mwText(v)} mW · EIRP ${Number.isFinite(e) ? +e.toFixed(1) : "—"} dBm` : t("plEirpOff")}</small></div>`; };
+        <input type="number" data-tx="${b}" min="1.26" max="3981" step="any" value="${m > 0 ? mwText(v) : ""}" ${m > 0 ? "" : "disabled"}>
+        <small>${m > 0 ? `= ${+v.toFixed(1)} dBm · EIRP ${Number.isFinite(e) ? +e.toFixed(1) : "—"} dBm` : t("plEirpOff")}</small></div>`; };
     const sw = (key, on) => `<button type="button" class="switch${on ? " on" : ""}" role="switch" aria-checked="${on}" data-sw="${key}"><span></span></button><span class="sw-lbl">${on ? t("plOn") : t("plOff")}</span>`;
     const chipRow = (b, [name, lo, hi], sel) => {
       const ok = regChannels(b), list = CH_ALL[b].filter(c => c >= lo && c <= hi);
@@ -144,8 +144,8 @@ function wirePlanner(box) {
     closeModal(); setTool("select"); selection = { type: "area", id: btn.dataset.area }; renderPanel(); requestRender();
   }));
   box.querySelectorAll("[data-tx]").forEach(inp => inp.addEventListener("change", () => {
-    const v = parseFloat(inp.value);
-    o["tx" + BK[inp.dataset.tx]] = Number.isFinite(v) ? Math.min(36, Math.max(1, v)) : null;
+    const mw = parseFloat(inp.value);                      // typed in mW, kept in dBm (0.01 dB steps)
+    o["tx" + BK[inp.dataset.tx]] = Number.isFinite(mw) && mw > 0 ? Math.min(36, Math.max(1, Math.round(1000 * Math.log10(mw)) / 100)) : null;
     save(); renderAutoPlanner();
   }));
   box.querySelector("#plH")?.addEventListener("change", e => { const v = parseFloat(e.target.value); o.h = Number.isFinite(v) ? Math.min(30, Math.max(0, v)) : null; save(); });
@@ -226,7 +226,7 @@ const I18N_PLAN = {
   th: {
     plOpen: "วางแผน AP อัตโนมัติ…", plTitle: "วางแผน AP อัตโนมัติ", plLead: "สร้างแบบเครือข่ายใหม่จากความต้องการด้านสัญญาณและความจุของพื้นที่นี้ ระบบจะลองตำแหน่ง AP หลายร้อยแบบ แล้วเลือกจำนวน AP น้อยที่สุดที่ผ่านเกณฑ์",
     plModelH: "รุ่น Access Point", plCoverOne: "แผนนี้ครอบคลุมแผนที่เดียว (ชั้น {f})", plTxLine: "กำลังส่ง: {v}", plAdvLink: "ตัวเลือกขั้นสูง",
-    plAdvH: "ตั้งค่าขั้นสูง", plBack: "กลับ", plType: "ชนิด Access Point", plTx: "กำลังส่ง (dBm)", plEirpOff: "EIRP: ปิด",
+    plAdvH: "ตั้งค่าขั้นสูง", plBack: "กลับ", plType: "ชนิด Access Point", plTx: "กำลังส่ง (mW)", plEirpOff: "EIRP: ปิด",
     plHeight: "ความสูงเสาอากาศ", plHeightU: "เมตรจากระดับพื้น", plAreas: "พื้นที่", plColArea: "พื้นที่", plColFloor: "ชั้น", plColReq: "เกณฑ์", plColDev: "จำนวนอุปกรณ์",
     plConfigure: "ตั้งค่า", plWholeFloor: "ทั้งชั้น", plDrawArea: "วาดขอบเขตพื้นที่แล้วตั้งเกณฑ์และจำนวนอุปกรณ์ในแผงด้านข้าง",
     plOptCap: "ปรับตามความจุ", plOptCapD: "เพิ่ม AP ตรงที่อุปกรณ์ในพื้นที่ทำให้ AP รับไม่ไหว", plOptMob: "ปรับสำหรับอุปกรณ์มือถือ", plOptMobD: "ทุกจุดได้ยิน 2 AP มือถือจะ roam ได้",
@@ -236,7 +236,7 @@ const I18N_PLAN = {
   en: {
     plOpen: "Auto-plan APs…", plTitle: "Auto-planner", plLead: "Create a new network design from the coverage and capacity requirements of this space. The planner tries hundreds of AP positions and keeps the fewest APs that meet them.",
     plModelH: "Access point model", plCoverOne: "Plan will cover one map (floor {f})", plTxLine: "TX power: {v}", plAdvLink: "Advanced options",
-    plAdvH: "Advanced settings", plBack: "Back", plType: "Access point type", plTx: "Transmit power (dBm)", plEirpOff: "EIRP: disabled",
+    plAdvH: "Advanced settings", plBack: "Back", plType: "Access point type", plTx: "Transmit power (mW)", plEirpOff: "EIRP: disabled",
     plHeight: "Antenna height", plHeightU: "m from the floor level", plAreas: "Areas", plColArea: "Area", plColFloor: "Floor", plColReq: "Requirement", plColDev: "No. devices",
     plConfigure: "Configure", plWholeFloor: "Whole floor", plDrawArea: "Draw the area's boundary, then set its requirement and devices in the side panel",
     plOptCap: "Optimize with capacity", plOptCapD: "Adds APs where the devices in an area overload one", plOptMob: "Optimize for mobile devices", plOptMobD: "Every spot hears 2 APs, so phones can roam",
@@ -246,7 +246,7 @@ const I18N_PLAN = {
   zh: {
     plOpen: "自动规划 AP…", plTitle: "自动规划", plLead: "根据此空间的覆盖与容量需求创建新的网络设计。规划器会尝试数百种 AP 位置，并保留满足需求的最少 AP 数量。",
     plModelH: "AP 型号", plCoverOne: "规划覆盖一张地图（楼层 {f}）", plTxLine: "发射功率：{v}", plAdvLink: "高级选项",
-    plAdvH: "高级设置", plBack: "返回", plType: "AP 类型", plTx: "发射功率 (dBm)", plEirpOff: "EIRP：已禁用",
+    plAdvH: "高级设置", plBack: "返回", plType: "AP 类型", plTx: "发射功率 (mW)", plEirpOff: "EIRP：已禁用",
     plHeight: "天线高度", plHeightU: "米（距地面）", plAreas: "区域", plColArea: "区域", plColFloor: "楼层", plColReq: "要求", plColDev: "设备数",
     plConfigure: "配置", plWholeFloor: "整层", plDrawArea: "绘制区域边界，然后在侧栏设置要求和设备数",
     plOptCap: "按容量优化", plOptCapD: "在设备过多导致 AP 过载的位置增加 AP", plOptMob: "为移动设备优化", plOptMobD: "每个位置都能听到 2 个 AP，便于手机漫游",
@@ -256,7 +256,7 @@ const I18N_PLAN = {
   ja: {
     plOpen: "AP を自動プラン…", plTitle: "自動プランナー", plLead: "この空間のカバレッジと容量の要件から新しいネットワーク設計を作成します。数百通りの AP 配置を試し、要件を満たす最少台数を残します。",
     plModelH: "アクセスポイントのモデル", plCoverOne: "1 枚のマップを対象にします（フロア {f}）", plTxLine: "送信出力: {v}", plAdvLink: "詳細オプション",
-    plAdvH: "詳細設定", plBack: "戻る", plType: "アクセスポイントの種類", plTx: "送信出力 (dBm)", plEirpOff: "EIRP: 無効",
+    plAdvH: "詳細設定", plBack: "戻る", plType: "アクセスポイントの種類", plTx: "送信出力 (mW)", plEirpOff: "EIRP: 無効",
     plHeight: "アンテナの高さ", plHeightU: "m（床面から）", plAreas: "エリア", plColArea: "エリア", plColFloor: "フロア", plColReq: "要件", plColDev: "端末数",
     plConfigure: "設定", plWholeFloor: "フロア全体", plDrawArea: "エリアの境界を描き、サイドパネルで要件と端末数を設定してください",
     plOptCap: "容量で最適化", plOptCapD: "端末が多く AP が過負荷になる場所に AP を追加", plOptMob: "モバイル端末向けに最適化", plOptMobD: "どの場所でも 2 台の AP が届き、スマートフォンがローミングできます",
@@ -266,7 +266,7 @@ const I18N_PLAN = {
   ko: {
     plOpen: "AP 자동 계획…", plTitle: "자동 플래너", plLead: "이 공간의 커버리지와 용량 요구 사항으로 새 네트워크 설계를 만듭니다. 수백 가지 AP 위치를 시도하고 요구 사항을 충족하는 최소 AP 수를 남깁니다.",
     plModelH: "AP 모델", plCoverOne: "지도 1개를 대상으로 합니다(층 {f})", plTxLine: "송신 출력: {v}", plAdvLink: "고급 옵션",
-    plAdvH: "고급 설정", plBack: "뒤로", plType: "AP 종류", plTx: "송신 출력 (dBm)", plEirpOff: "EIRP: 꺼짐",
+    plAdvH: "고급 설정", plBack: "뒤로", plType: "AP 종류", plTx: "송신 출력 (mW)", plEirpOff: "EIRP: 꺼짐",
     plHeight: "안테나 높이", plHeightU: "m(바닥에서)", plAreas: "구역", plColArea: "구역", plColFloor: "층", plColReq: "요구 사항", plColDev: "장치 수",
     plConfigure: "설정", plWholeFloor: "층 전체", plDrawArea: "구역 경계를 그린 뒤 측면 패널에서 요구 사항과 장치 수를 설정하세요",
     plOptCap: "용량 최적화", plOptCapD: "장치가 많아 AP가 과부하되는 곳에 AP 추가", plOptMob: "모바일 장치 최적화", plOptMobD: "모든 지점에서 AP 2대가 들려 휴대폰이 로밍할 수 있음",
@@ -276,7 +276,7 @@ const I18N_PLAN = {
   vi: {
     plOpen: "Tự lập kế hoạch AP…", plTitle: "Lập kế hoạch tự động", plLead: "Tạo thiết kế mạng mới từ yêu cầu phủ sóng và dung lượng của không gian này. Công cụ thử hàng trăm vị trí AP và giữ số AP ít nhất đạt yêu cầu.",
     plModelH: "Mẫu access point", plCoverOne: "Kế hoạch bao phủ một bản đồ (tầng {f})", plTxLine: "Công suất phát: {v}", plAdvLink: "Tùy chọn nâng cao",
-    plAdvH: "Cài đặt nâng cao", plBack: "Quay lại", plType: "Loại access point", plTx: "Công suất phát (dBm)", plEirpOff: "EIRP: tắt",
+    plAdvH: "Cài đặt nâng cao", plBack: "Quay lại", plType: "Loại access point", plTx: "Công suất phát (mW)", plEirpOff: "EIRP: tắt",
     plHeight: "Độ cao ăng-ten", plHeightU: "m tính từ sàn", plAreas: "Khu vực", plColArea: "Khu vực", plColFloor: "Tầng", plColReq: "Yêu cầu", plColDev: "Số thiết bị",
     plConfigure: "Cấu hình", plWholeFloor: "Cả tầng", plDrawArea: "Vẽ ranh giới khu vực, rồi đặt yêu cầu và số thiết bị ở bảng bên",
     plOptCap: "Tối ưu theo dung lượng", plOptCapD: "Thêm AP ở nơi thiết bị trong khu vực làm AP quá tải", plOptMob: "Tối ưu cho thiết bị di động", plOptMobD: "Mọi điểm nghe được 2 AP để điện thoại chuyển vùng",
@@ -286,7 +286,7 @@ const I18N_PLAN = {
   lo: {
     plOpen: "ວາງແຜນ AP ອັດຕະໂນມັດ…", plTitle: "ວາງແຜນ AP ອັດຕະໂນມັດ", plLead: "ສ້າງແບບເຄືອຂ່າຍໃໝ່ຈາກຄວາມຕ້ອງການດ້ານສັນຍານ ແລະ ຄວາມຈຸຂອງພື້ນທີ່ນີ້. ລະບົບຈະລອງຕຳແໜ່ງ AP ຫຼາຍຮ້ອຍແບບ ແລ້ວເລືອກຈຳນວນ AP ໜ້ອຍທີ່ສຸດທີ່ຜ່ານເກນ.",
     plModelH: "ລຸ້ນ Access Point", plCoverOne: "ແຜນນີ້ຄອບຄຸມແຜນທີ່ດຽວ (ຊັ້ນ {f})", plTxLine: "ກຳລັງສົ່ງ: {v}", plAdvLink: "ຕົວເລືອກຂັ້ນສູງ",
-    plAdvH: "ຕັ້ງຄ່າຂັ້ນສູງ", plBack: "ກັບຄືນ", plType: "ຊະນິດ Access Point", plTx: "ກຳລັງສົ່ງ (dBm)", plEirpOff: "EIRP: ປິດ",
+    plAdvH: "ຕັ້ງຄ່າຂັ້ນສູງ", plBack: "ກັບຄືນ", plType: "ຊະນິດ Access Point", plTx: "ກຳລັງສົ່ງ (mW)", plEirpOff: "EIRP: ປິດ",
     plHeight: "ຄວາມສູງເສົາອາກາດ", plHeightU: "ແມັດຈາກລະດັບພື້ນ", plAreas: "ພື້ນທີ່", plColArea: "ພື້ນທີ່", plColFloor: "ຊັ້ນ", plColReq: "ເກນ", plColDev: "ຈຳນວນອຸປະກອນ",
     plConfigure: "ຕັ້ງຄ່າ", plWholeFloor: "ທັງຊັ້ນ", plDrawArea: "ແຕ້ມຂອບເຂດພື້ນທີ່ ແລ້ວຕັ້ງເກນ ແລະ ຈຳນວນອຸປະກອນໃນແຖບດ້ານຂ້າງ",
     plOptCap: "ປັບຕາມຄວາມຈຸ", plOptCapD: "ເພີ່ມ AP ບ່ອນທີ່ອຸປະກອນເຮັດໃຫ້ AP ຮັບບໍ່ໄຫວ", plOptMob: "ປັບສຳລັບອຸປະກອນມືຖື", plOptMobD: "ທຸກຈຸດໄດ້ຍິນ 2 AP ມືຖືຈະ roam ໄດ້",
@@ -296,7 +296,7 @@ const I18N_PLAN = {
   my: {
     plOpen: "AP အလိုအလျောက် စီစဉ်…", plTitle: "AP အလိုအလျောက် စီစဉ်", plLead: "ဤနေရာ၏ လွှမ်းခြုံမှုနှင့် စွမ်းရည် လိုအပ်ချက်များမှ ကွန်ရက်ဒီဇိုင်းအသစ် ဖန်တီးသည်။ AP နေရာ ရာနှင့်ချီ စမ်းပြီး လိုအပ်ချက်ပြည့်မီသော အနည်းဆုံး AP အရေအတွက်ကို ထားသည်။",
     plModelH: "Access point မော်ဒယ်", plCoverOne: "မြေပုံတစ်ခုကို စီစဉ်မည် (အထပ် {f})", plTxLine: "ထုတ်လွှင့်ပါဝါ: {v}", plAdvLink: "အဆင့်မြင့် ရွေးချယ်စရာ",
-    plAdvH: "အဆင့်မြင့် ဆက်တင်", plBack: "နောက်သို့", plType: "Access point အမျိုးအစား", plTx: "ထုတ်လွှင့်ပါဝါ (dBm)", plEirpOff: "EIRP: ပိတ်",
+    plAdvH: "အဆင့်မြင့် ဆက်တင်", plBack: "နောက်သို့", plType: "Access point အမျိုးအစား", plTx: "ထုတ်လွှင့်ပါဝါ (mW)", plEirpOff: "EIRP: ပိတ်",
     plHeight: "အင်တာနာ အမြင့်", plHeightU: "မီတာ (ကြမ်းပြင်မှ)", plAreas: "နေရာများ", plColArea: "နေရာ", plColFloor: "အထပ်", plColReq: "လိုအပ်ချက်", plColDev: "စက်အရေအတွက်",
     plConfigure: "ပြင်ဆင်", plWholeFloor: "အထပ်တစ်ခုလုံး", plDrawArea: "နေရာ နယ်နိမိတ်ဆွဲပြီး ဘေးဘောင်တွင် လိုအပ်ချက်နှင့် စက်အရေအတွက် သတ်မှတ်ပါ",
     plOptCap: "စွမ်းရည်အလိုက် ချိန်ညှိ", plOptCapD: "စက်များကြောင့် AP ဝန်ပိုသောနေရာတွင် AP ထပ်ထည့်", plOptMob: "မိုဘိုင်းစက်အတွက် ချိန်ညှိ", plOptMobD: "နေရာတိုင်းတွင် AP ၂ လုံး ကြားရ၍ ဖုန်းများ roam လုပ်နိုင်",
