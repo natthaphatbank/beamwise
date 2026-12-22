@@ -17,11 +17,15 @@ function openAutoPlanner(page = "main") {
   setTimeout(() => $('#apPlanner [data-pl="create"]')?.focus(), 0);
 }
 
-// Power the new APs will use on a band: the planner's own value, else the model's (0 = no radio).
+// Starting power, as Ekahau's AI Auto-Planner: 2.4 GHz 6.31 mW (8 dBm), 5 and 6 GHz 25 mW
+// (13.98 dBm), never above the model's own maximum. Low power keeps cells small, which is what
+// a dense design wants; the planner then adds APs instead of shouting louder.
+const PLAN_TX = { "2.4": 8, "5": 13.98, "6": 13.98 };
+// Power the new APs will use on a band: the planner's own value, else PLAN_TX (0 = no radio).
 function planTx(b) {
   const o = autoOpts(), spec = AP_BY_ID[project.newApModel] || AP_BY_ID["generic-ax"];
   const own = o["tx" + BK[b]], m = +spec["tx" + BK[b]] || 0;
-  return m > 0 ? (own ?? m) : 0;
+  return m > 0 ? (own ?? Math.min(m, PLAN_TX[b])) : 0;
 }
 const planHeight = () => autoOpts().h ?? mountForModel(AP_BY_ID[project.newApModel] || AP_BY_ID["generic-ax"]).h;
 // Chosen 5 / 6 GHz channels, or every allowed one (DFS on 5 GHz only with the DFS setting).
@@ -188,9 +192,9 @@ async function runAutoPlan() {
   const bar = $("#plProgress"), btns = $("#apPlanner")?.querySelectorAll("button") || [];
   btns.forEach(b => { b.disabled = true; });
   if (bar) { bar.hidden = false; bar.firstElementChild.style.width = "0"; }
-  const over = { tx24: o.tx24, tx5: o.tx5, tx6: o.tx6, h: o.h };
+  const over = { tx24: planTx("2.4") || null, tx5: planTx("5") || null, tx6: planTx("6") || null, h: o.h };
   const dress = ap => {                              // the planner's power, height and widths on a new AP
-    for (const b of BAND_LIST) { const k = BK[b]; if (o["tx" + k] != null && ap["tx" + k] > 0) ap["tx" + k] = o["tx" + k]; }
+    for (const b of BAND_LIST) { const k = BK[b]; if (ap["tx" + k] > 0 && planTx(b) > 0) ap["tx" + k] = planTx(b); }
     if (o.h != null) ap.h = o.h;
     if (o.w5 !== "keep") ap.w5 = o.w5;
     if (o.w6 !== "keep" && o.w6 != null) ap.w6 = o.w6;
