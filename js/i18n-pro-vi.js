@@ -156,7 +156,7 @@ Object.assign(I18N.vi, {
   openingNote: "Lỗ mở nằm ở sàn của tầng này (giữa tầng này và tầng dưới) • Giếng trời qua nhiều tầng: thêm ở mọi tầng có lỗ mở",
   openingAdded: "Đã thêm lỗ mở sàn", openingCopyUp: "Sao chép lên mọi tầng phía trên ({n})", openingCopied: "Đã sao chép lỗ mở sang {n} tầng",
   ceilLbl: "Chiều cao trần", ceilAuto: "mặc định", ceilApply: "Đặt AP gắn trần trong khu vực này ở độ cao này", ceilApplied: "Đã đặt {n} AP ở {h} m",
-  mat_block: "Gạch block bê tông", mat_brickDouble: "Tường gạch đôi", mat_elevator: "Giếng thang máy", mat_doorWood: "Cửa gỗ", mat_doorGlass: "Cửa kính", mat_fireDoor: "Cửa chống cháy (thép)", mat_window: "Cửa sổ (kính)",
+  mat_block: "Gạch block bê tông", mat_brickDouble: "Tường gạch đôi", mat_elevator: "Giếng thang máy", mat_doorWood: "Cửa gỗ", mat_doorGlass: "Cửa kính", mat_fireDoor: "Cửa chống cháy (thép)", mat_window: "Cửa sổ (trong nhà)", mat_windowThick: "Cửa sổ (kính dày)",
   matManage: "+ Vật liệu của tôi / tất cả giá trị vật liệu", matTitle: "Vật liệu tường", matHelp: "Tạo vật liệu cho công trình này với suy hao mỗi lần xuyên (dB) theo từng băng; độ dày để tham khảo • Lưu trong tệp dự án • Giá trị có sẵn liệt kê bên dưới",
   matThick: "Độ dày (cm)", matNone: "Chưa có vật liệu của bạn", matBuiltin: "Vật liệu có sẵn", matAdd: "Thêm vật liệu", matNew: "Vật liệu", matInUse: "Vẫn còn tường dùng vật liệu này; hãy đổi chúng trước",
   toolDoor: "Cửa / cửa sổ (D)", tlDoor: "Cửa", k_door: "Đặt cửa / cửa sổ vào tường",

@@ -156,7 +156,7 @@ Object.assign(I18N.zh, {
   openingNote: "开口位于本层楼板（本层与下一层之间）• 跨越多层的中庭，请在每个开口楼层都添加",
   openingAdded: "已添加楼板开口", openingCopyUp: "复制到上方所有楼层（{n}）", openingCopied: "已复制开口到 {n} 层",
   ceilLbl: "吊顶高度", ceilAuto: "默认", ceilApply: "将此区域内吸顶 AP 设为该高度", ceilApplied: "已将 {n} 个 AP 设为 {h} 米",
-  mat_block: "混凝土砌块", mat_brickDouble: "双层砖墙", mat_elevator: "电梯井", mat_doorWood: "木门", mat_doorGlass: "玻璃门", mat_fireDoor: "防火门（钢）", mat_window: "窗户（玻璃）",
+  mat_block: "混凝土砌块", mat_brickDouble: "双层砖墙", mat_elevator: "电梯井", mat_doorWood: "木门", mat_doorGlass: "玻璃门", mat_fireDoor: "防火门（钢）", mat_window: "窗户（室内）", mat_windowThick: "窗户（厚玻璃）",
   matManage: "+ 我的材料 / 全部材料数值", matTitle: "墙体材料", matHelp: "为本项目创建材料，填写每个频段每次穿透的损耗 (dB)；厚度仅供参考 • 保存在项目文件中 • 下方列出内置数值",
   matThick: "厚度（厘米）", matNone: "还没有自定义材料", matBuiltin: "内置材料", matAdd: "添加材料", matNew: "材料", matInUse: "仍有墙体使用此材料，请先更改",
   toolDoor: "门 / 窗 (D)", tlDoor: "门", k_door: "在墙上加入门 / 窗",

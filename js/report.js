@@ -117,7 +117,7 @@ function buildDesignCsv() {
   for (const ap of project.aps) {
     const spec = AP_BY_ID[ap.model];
     rows.push([ap.name, spec ? `${spec.brand} ${spec.model}` : t("custom"), m(ap.x), m(ap.y),
-      t("mount_" + ap.mount), ap.h, ap.mount === "directional" ? ap.az : "",
+      t("mount_" + ap.mount), ap.h, apAimed(ap) ? ap.az : "",
       ap.tx24, ap.gain24, eirpCell(ap, "2.4"), ap.ch24 ?? "",
       ap.tx5, ap.gain5, eirpCell(ap, "5"), ap.ch5 ?? "",
       apTx(ap, "6"), apGain(ap, "6"), eirpCell(ap, "6"), ap.ch6 ?? "", BAND_LIST.map(b => apWidth(ap, b)).join("/")]);

@@ -32,6 +32,7 @@ function newProject() {
       clientH: DEFAULT_CLIENT_H,   // m above the floor
       margin: 3,                   // dB design margin for signal fluctuation (fading, people, devices)
       paths: true,                 // dominant paths around corners / along corridors
+      fading: 2,                   // spot-to-spot variation σ in dB (0 = off; the pattern ripple stays)
       waves: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       rulers: true,
       dfs: false,                  // let auto channels use 5 GHz DFS channels (52–144)
@@ -84,8 +85,12 @@ function normalizeAp(ap) {
   if (ap.gain6 == null) ap.gain6 = 0;
   if (ap.ch6 === undefined) ap.ch6 = null;
   for (const b of BAND_LIST) ap["w" + BK[b]] = apWidth(ap, b);
-  if (!MOUNTS[ap.mount]) Object.assign(ap, mountForModel(AP_BY_ID[ap.model]));
+  const spec = AP_BY_ID[ap.model], old = legacyMount(ap, spec);
+  if (old) Object.assign(ap, old);
+  if (!MOUNTS[ap.mount]) Object.assign(ap, mountForModel(spec));
+  if (!AP_KINDS.includes(ap.kind)) ap.kind = mountForModel(spec).kind;
   if (!(ap.h >= 0)) ap.h = MOUNTS[ap.mount].h;
+  if (!Array.isArray(ap.tags)) ap.tags = [];
   if (!Number.isFinite(ap.az)) ap.az = 0;
   if (!(ap.bw > 0)) ap.bw = DEFAULT_BW;
   return ap;
@@ -99,7 +104,7 @@ function makeAp(p, spec) {
   return { id: uid(), name: "AP-" + (project.aps.length + 1), x: p.x, y: p.y,
            model: spec.id, tx24: spec.tx24, tx5: spec.tx5, tx6: spec.tx6 || 0, gain24: spec.gain24, gain5: spec.gain5, gain6: spec.gain6 || 0,
            ch24: null, ch5: null, ch6: null, w24: DEFAULT_WIDTH["2.4"], w5: DEFAULT_WIDTH["5"], w6: DEFAULT_WIDTH["6"],
-           ...mnt, az: 0, bw: DEFAULT_BW };
+           ...mnt, az: 0, bw: DEFAULT_BW, tags: [] };
 }
 
 // UI theme: "dark" (default) or "light"; the <head> script applies it before first paint.
@@ -579,8 +584,9 @@ function clipToAreas(c) {
 function drawAp(c, px, ap, isSel) {
   const r = 15 * px, x = ap.x, y = ap.y;
   // directional antenna: half-power beam as a wedge
-  if (ap.mount === "directional") {
-    const a = (ap.az || 0) * Math.PI / 180, h = ((ap.bw || DEFAULT_BW) / 2) * Math.PI / 180, R = r * 3.2;
+  const mode = patMode(ap);
+  if (mode === "directional" || mode === "wall") {
+    const a = (ap.az || 0) * Math.PI / 180, h = ((mode === "wall" ? WALL_AP_BW : ap.bw || DEFAULT_BW) / 2) * Math.PI / 180, R = r * 3.2;
     c.fillStyle = P.selFill; c.strokeStyle = P.sel; c.lineWidth = 1.2 * px;
     c.beginPath(); c.moveTo(x, y); c.arc(x, y, R, a - h, a + h); c.closePath(); c.fill(); c.stroke();
   }
@@ -601,7 +607,8 @@ function drawAp(c, px, ap, isSel) {
   c.fillStyle = "#ffffff";
   c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
   const g = c.createLinearGradient(x, y - r, x, y + r);
-  g.addColorStop(0, P.apTop); g.addColorStop(1, P.apBottom);
+  if (/^#[0-9a-f]{6}$/i.test(ap.color || "")) { g.addColorStop(0, ap.color); g.addColorStop(1, ap.color); }
+  else { g.addColorStop(0, P.apTop); g.addColorStop(1, P.apBottom); }
   c.fillStyle = g;
   c.beginPath(); c.arc(x, y, r - 2.2 * px, 0, 7); c.fill();
   // Wi-Fi mark: dot + two arcs, centred in the puck
@@ -1645,12 +1652,6 @@ document.addEventListener("click", e => {
   const one = selectedAps();
   openModelManager(one.length === 1 ? one[0].model : null);
 });
-function eirpText(o) {
-  const cap = project.settings.capNbtc;
-  const part = b => { const raw = apTx(o, b) + apGain(o, b), e = apEirp(o, b, cap); return !Number.isFinite(e) ? "—" : e < raw ? `${raw}→<b>${e}</b>` : `<b>${raw}</b>`; };
-  return `EIRP ${BAND_LIST.map(b => `${b}G ${part(b)}`).join(" · ")} dBm` + (cap ? ` (${project.settings.country || "TH"})` : "");
-}
-
 // Card title follows what the panel is showing (no generic "Properties" heading).
 const noKey = label => label.replace(/\s*\([^)]*\)\s*$/, "");
 function panelTitle(o) {
@@ -1687,69 +1688,111 @@ function apLoadHtml(ap) {
   return `<p class="unit ap-load ${over ? "warn-text" : ""}">${tf("apLoad", { b: project.settings.band, d: Math.round(L.devices), m: Math.round(L.demand), p: L.airtime > 9.99 ? "> 999" : Math.round(L.airtime * 100) })}</p>`;
 }
 
-const apHasPattern = a => !!project.patterns?.[a.model];
+const apHasPattern = a => !!project.patterns?.[a.model] || (typeof hasBuiltinPattern === "function" && hasBuiltinPattern(a.model));
 function patternRowHtml(aps) {
   const o = aps[0], same = aps.every(a => a.model === o.model);
   if (!same) return "";
   const e = project.patterns?.[o.model];
   const bands = e ? BAND_LIST.filter(b => e[b]).map(b => b + "G").join(", ") : "";
-  return `<div class="row"><span>${t("patRow")}</span><b class="pat-state">${e ? `${t("patMeasured")} (${bands})` : t("patGeneric")}</b></div>
+  const bi = !e && typeof builtinPattern === "function" ? BAND_LIST.filter(b => builtinPattern(o.model, b)).map(b => b + "G").join(", ") : "";
+  const state = e ? `${t("patMeasured")} (${bands})` : bi ? `${t("patBuiltin")} (${bi})` : t("patGeneric");
+  return `<div class="row"><span>${t("patRow")}</span><b class="pat-state">${state}</b></div>
     <button class="btn" data-patterns="${esc(o.model)}">${t("patTitle")}</button>`;
 }
 
+// AP panel, laid out like Ekahau's Edit Access Point: name, model, colour, mounting and tags,
+// antenna, then one block per radio (standard, channel, width, power, gain, streams, short GI).
+const AP_COLORS = ["#e5484d", "#f76b15", "#ffc53d", "#30a46c", "#0090ff", "#8e4ec6", "#d6409f", "#8d8d8d"];
+const dbmToMw = d => 10 ** (d / 10);
+const mwText = d => { const m = dbmToMw(d); return m >= 100 ? m.toFixed(0) : m >= 10 ? m.toFixed(1) : m.toFixed(2); };
 function renderApPanel(el, aps) {
   const one = aps.length === 1, o = aps[0];
   const same = f => aps.every(a => a[f] === o[f]);
+  const sameBy = fn => aps.every(a => fn(a) === fn(o));
   const val = f => same(f) ? o[f] : "";
   const mixed = esc(t("mixedValues"));
-  const num = (f, max, step) => `<input type="number" data-f="${f}" min="0" max="${max}" step="${step}" value="${val(f) ?? ""}" ${same(f) ? "" : `placeholder="${mixed}"`}>`;
-  const chSel = (f, list, dfsMark) => `<select data-f="${f}">${same(f) ? "" : `<option value="__mixed" selected>${mixed}</option>`}<option value="" ${same(f) && o[f] == null ? "selected" : ""}>–</option>` +
+  const mixOpt = ok => ok ? "" : `<option value="__mixed" selected>${mixed}</option>`;
+  const num = (f, max, step, min = 0) => `<input type="number" data-f="${f}" min="${min}" max="${max}" step="${step}" value="${val(f) ?? ""}" ${same(f) ? "" : `placeholder="${mixed}"`}>`;
+  const chSel = (f, list, dfsMark) => `<select data-f="${f}">${mixOpt(same(f))}<option value="" ${same(f) && o[f] == null ? "selected" : ""}>${t("chAuto")}</option>` +
     list.map(c => `<option value="${c}" ${same(f) && c === o[f] ? "selected" : ""}>${c}${dfsMark && isDfs(c) ? " DFS" : ""}</option>`).join("") + `</select>`;
-  const wSel = b => { const f = "w" + BK[b]; return `<select data-f="${f}">${same(f) ? "" : `<option value="__mixed" selected>${mixed}</option>`}` +
-    WIDTHS[b].map(w => `<option value="${w}" ${same(f) && o[f] === w ? "selected" : ""}>${w}</option>`).join("") + `</select>`; };
-  const bandRow = b => { const k = BK[b]; return `<tr${b === project.settings.band ? ' class="cur"' : ""}><th>${b}</th><td>${num("tx" + k, 30, 1)}</td><td>${num("gain" + k, 15, 0.1)}</td><td>${chSel("ch" + k, regChannels(b), b === "5")}</td><td>${wSel(b)}</td></tr>`; };
+  const wSel = b => { const f = "w" + BK[b]; return `<select data-f="${f}">${mixOpt(same(f))}` +
+    WIDTHS[b].map(w => `<option value="${w}" ${same(f) && o[f] === w ? "selected" : ""}>${w} MHz</option>`).join("") + `</select>`; };
+  const stdSel = b => { const ok = sameBy(a => apStdLetters(a, b)), cur = apStdLetters(o, b);
+    return `<select data-std="${b}">${mixOpt(ok)}${RADIO_STDS[b].map(l => `<option value="${l}" ${ok && l === cur ? "selected" : ""}>${l}</option>`).join("")}</select>`; };
+  const ssSel = b => { const ok = sameBy(a => apSS(a, b)), cur = apSS(o, b);
+    return `<select data-ss="${b}">${mixOpt(ok)}${[1, 2, 3, 4, 8].map(n => `<option value="${n}" ${ok && n === cur ? "selected" : ""}>${n}</option>`).join("")}</select>`; };
+  const sgiBox = b => `<input type="checkbox" data-sgi="${b}" ${apSgi(o, b) ? "checked" : ""} ${sameBy(a => apSgi(a, b)) ? "" : "data-mixed"}>`;
+  const radioOn = b => aps.every(a => apTx(a, b) > 0), radioMixed = b => !radioOn(b) && aps.some(a => apTx(a, b) > 0);
+  const eirpOne = (b) => { if (!one || !(apTx(o, b) > 0)) return ""; const cap = project.settings.capNbtc, raw = apTx(o, b) + apGain(o, b), e = apEirp(o, b, cap);
+    return `EIRP <b>${Number.isFinite(e) ? +e.toFixed(1) : "—"}</b> dBm${cap && e < raw ? ` (${t("eirpCapped")} ${+raw.toFixed(1)})` : ""}`; };
+  const radioBlock = (b, i) => { const k = BK[b], on = radioOn(b), cur = b === project.settings.band;
+    return `<fieldset class="radio-box${cur ? " cur" : ""}${on ? "" : " off"}" data-band="${b}">
+      <legend><label><input type="checkbox" data-radio="${b}" ${on ? "checked" : ""} ${radioMixed(b) ? "data-mixed" : ""}> ${tf("radioN", { n: i + 1 })} · ${b} GHz</label></legend>
+      ${on || radioMixed(b) ? `
+      <label class="row"><span>${t("bandStd")}</span>${stdSel(b)}</label>
+      <label class="row"><span>${t("chLbl")}</span>${chSel("ch" + k, regChannels(b), b === "5")}</label>
+      <label class="row"><span>${t("widthLbl")}</span>${wSel(b)}</label>
+      <label class="row"><span>${t("pwrLbl")} <span class="u">(dBm)</span><small class="mw" data-mw="${b}">${one ? `= ${mwText(apTx(o, b))} mW` : ""}</small></span>${num("tx" + k, 30, 1, 1)}</label>
+      <label class="row"><span>${t("gainLbl")} <span class="u">(dBi)</span></span>${o.antenna && same("antenna") ? `<b>${apGain(o, b)}</b>` : num("gain" + k, 15, 0.1)}</label>
+      <label class="row"><span>${t("ssLbl")}</span>${ssSel(b)}</label>
+      <label class="row"><span>${t("sgiLbl")}</span>${sgiBox(b)}</label>
+      <p class="unit eirp" data-eirp="${b}">${eirpOne(b)}</p>` : `<p class="unit">${t("radioOffNote")}</p>`}
+    </fieldset>`; };
   const modelSame = same("model");
   const spec = modelSame ? AP_BY_ID[o.model] : null;
-  const eirpLine = () => one ? eirpText(o) : "";
+  const aimed = aps.some(a => apAimed(a) || apHasPattern(a));
+  const colorSel = `<select data-f="color">${mixOpt(same("color"))}<option value="" ${same("color") && !o.color ? "selected" : ""}>${t("colorClear")}</option>` +
+    AP_COLORS.map((c, i) => `<option value="${c}" ${same("color") && o.color === c ? "selected" : ""} style="color:${c}">● ${t("apColor" + i)}</option>`).join("") + `</select>`;
+  const mountSeg = `<div class="seg" id="apMountSeg">${Object.keys(MOUNTS).map(k => `<button type="button" data-mount="${k}" class="${same("mount") && o.mount === k ? "active" : ""}">${t("mount_" + k)}</button>`).join("")}</div>`;
+  const tagsHtml = one ? `<div class="ap-tags">${(o.tags || []).map((g, i) => `<span class="tag-chip">${esc(g.k)}${g.v ? ` : ${esc(g.v)}` : ""}<button type="button" data-tagdel="${i}" aria-label="${esc(t("deleteItem"))}">×</button></span>`).join("")}</div>
+    <div class="row tag-add"><input type="text" id="apTagIn" placeholder="${esc(t("tagPh"))}" maxlength="120"><button type="button" class="btn" id="apTagAdd">+</button></div>` : "";
   el.innerHTML = `
     ${one ? `<label class="row"><span>${t("apName")}</span><input type="text" data-f="name" value="${esc(o.name)}"></label>`
           : `<p class="unit">${t("multiHelp")}</p>`}
-    <label class="row"><span>${t("apModel")}</span><select id="apModelSel">${modelSame ? "" : `<option value="__mixed" selected>${mixed}</option>`}${modelOptions(modelSame ? o.model : "", true)}</select></label>
+    <label class="row"><span>${t("apModel")}</span><select id="apModelSel">${mixOpt(modelSame)}${modelOptions(modelSame ? o.model : "", true)}</select></label>
     ${modelSearchHtml("apModelSearch")}
     <p class="unit model-info">${spec ? `${esc(spec.brand)} · ${esc(spec.std)} · ${t("modelNote")}` : ""}</p>
-    <table class="band-grid"><thead><tr><th>GHz</th><th>Tx <span class="u">dBm</span></th><th>${t("gainShort")} <span class="u">dBi</span></th><th>${t("chShort")}</th><th>${t("widthShort")} <span class="u">MHz</span></th></tr></thead>
-      <tbody>${BAND_LIST.map(bandRow).join("")}</tbody></table>
-    <p class="unit">${t("bandGridNote")}</p>
-    <label class="row"><span>${t("mount")}</span><select data-f="mount">${same("mount") ? "" : `<option value="__mixed" selected>${mixed}</option>`}${Object.keys(MOUNTS).map(k => `<option value="${k}" ${same("mount") && o.mount === k ? "selected" : ""}>${t("mount_" + k)}</option>`).join("")}</select></label>
+    <label class="row"><span>${t("apColorLbl")}</span>${colorSel}</label>
+    <div class="row"><span>${t("mount")}</span>${mountSeg}</div>
     <label class="row"><span>${t("apHeight")} <span class="u">(m)</span></span>${num("h", 30, 0.1)}</label>
-    ${patternRowHtml(aps)}
-    <label class="row"><span>${t("antLbl")}</span><select data-f="antenna">${same("antenna") ? "" : `<option value="__mixed" selected>${mixed}</option>`}
-      <option value="" ${same("antenna") && !o.antenna ? "selected" : ""}>${t("antInternal")}</option>
-      ${Object.entries(ANTENNAS).map(([k, A]) => `<option value="${k}" ${same("antenna") && o.antenna === k ? "selected" : ""}>${t("ant_" + k)} · ${A.gain[24]}/${A.gain[5]}/${A.gain[6]} dBi</option>`).join("")}</select></label>
-    ${aps.some(a => a.mount === "directional" || apHasPattern(a) || a.antenna) ? `
-    <label class="row"><span>${t("azimuth")} <span class="u">(°)</span></span><input type="number" data-f="az" min="-360" max="360" step="5" value="${val("az") ?? ""}" ${same("az") ? "" : `placeholder="${mixed}"`}></label>
-    <label class="row"><span>${t("tiltLbl")} <span class="u">(°)</span></span><input type="number" data-f="tilt" min="-90" max="90" step="1" value="${val("tilt") ?? 0}" ${same("tilt") ? "" : `placeholder="${mixed}"`}></label>
-    ${aps.some(a => a.mount === "directional" && !a.antenna) ? `<label class="row"><span>${t("beamwidth")} <span class="u">(°)</span></span>${num("bw", 360, 5)}</label>` : ""}` : ""}
-    <p class="unit eirp">${eirpLine()}</p>
+    ${one ? `<div class="row"><span>${t("apTags")}</span></div>${tagsHtml}` : ""}
+    <fieldset class="radio-box ant-box"><legend>${t("antTilt")}</legend>
+      <label class="row"><span>${t("antLbl")}</span><select data-f="antenna">${mixOpt(same("antenna"))}
+        <option value="" ${same("antenna") && !o.antenna ? "selected" : ""}>${t("antInternal")}</option>
+        ${Object.entries(ANTENNAS).map(([k, A]) => `<option value="${k}" ${same("antenna") && o.antenna === k ? "selected" : ""}>${t("ant_" + k)} · ${A.gain[24]}/${A.gain[5]}/${A.gain[6]} dBi</option>`).join("")}</select></label>
+      ${aps.some(a => !a.antenna) ? `<label class="row"><span>${t("kindLbl")}</span><select data-f="kind">${mixOpt(same("kind"))}${AP_KINDS.map(k => `<option value="${k}" ${same("kind") && o.kind === k ? "selected" : ""}>${t("kind_" + k)}</option>`).join("")}</select></label>` : ""}
+      ${patternRowHtml(aps)}
+      ${aimed ? `<label class="row"><span>${t("azimuth")} <span class="u">(°)</span></span><input type="number" data-f="az" min="-360" max="360" step="5" value="${val("az") ?? ""}" ${same("az") ? "" : `placeholder="${mixed}"`}></label>` : ""}
+      <label class="row"><span>${t("tiltLbl")} <span class="u">(°)</span></span><input type="number" data-f="tilt" min="-90" max="90" step="1" value="${val("tilt") ?? 0}" ${same("tilt") ? "" : `placeholder="${mixed}"`}></label>
+      ${aps.some(a => patMode(a) === "directional" && !a.antenna) ? `<label class="row"><span>${t("beamwidth")} <span class="u">(°)</span></span>${num("bw", 360, 5)}</label>` : ""}
+    </fieldset>
+    ${BAND_LIST.map(radioBlock).join("")}
     <div id="apLoadSlot">${one ? apLoadHtml(o) : ""}</div>
     ${one && project.aps.length > 1 ? `<button class="btn" id="applyAllBtn">${t("applyToAll")}</button>` : ""}
     ${project.aps.length > aps.length ? `<button class="btn" id="selAllBtn">${t("selectAllAps")}</button>` : ""}
     ${one ? `<p class="unit">${t("multiTip")}</p>` : ""}
     <button class="btn danger" id="delBtn">${t("deleteItem")}</button>`;
+  el.querySelectorAll("[data-mixed]").forEach(c => { c.indeterminate = true; });
 
-  wireModelSearch($("#apModelSearch"), $("#apModelSel"), () => modelSame ? o.model : "", true,
-    modelSame ? "" : `<option value="__mixed" selected>${mixed}</option>`);
+  wireModelSearch($("#apModelSearch"), $("#apModelSel"), () => modelSame ? o.model : "", true, mixOpt(modelSame));
   $("#apModelSel").addEventListener("change", e => {
     if (e.target.value === "__mixed") return;
     const m = AP_BY_ID[e.target.value];
     pushHistory();
     for (const a of aps) {
       a.model = e.target.value;
-      if (m) Object.assign(a, { tx24: m.tx24, tx5: m.tx5, tx6: m.tx6 || 0, gain24: m.gain24, gain5: m.gain5, gain6: m.gain6 || 0 }, mountForModel(m));
+      if (m) {
+        Object.assign(a, { tx24: m.tx24, tx5: m.tx5, tx6: m.tx6 || 0, gain24: m.gain24, gain5: m.gain5, gain6: m.gain6 || 0 }, mountForModel(m));
+        for (const b of BAND_LIST) a["std" + BK[b]] = null;          // follow the new model's standard
+      }
     }
     if (m) { project.newApModel = m.id; renderAiModel(); }
     changed();
   });
+  const refreshRadio = b => {
+    const k = el.querySelector(`[data-eirp="${b}"]`); if (k) k.innerHTML = eirpOne(b);
+    const w = el.querySelector(`[data-mw="${b}"]`); if (w && one) w.textContent = `= ${mwText(apTx(o, b))} mW`;
+  };
   el.querySelectorAll("[data-f]").forEach(inp => {
     inp.addEventListener("focus", pushHistory);
     const apply = () => {
@@ -1758,22 +1801,52 @@ function renderApPanel(el, aps) {
       if (f === "name") { o.name = inp.value; $("#propsTitle").textContent = panelTitle(o); }
       else if (/^ch(24|5|6)$/.test(f)) for (const a of aps) a[f] = inp.value ? +inp.value : null;
       else if (/^w(24|5|6)$/.test(f)) for (const a of aps) a[f] = +inp.value;
-      else if (f === "antenna") { for (const a of aps) a.antenna = inp.value || null; changed(); return; }
-      else if (f === "mount") {
-        for (const a of aps) { a.mount = inp.value; a.h = MOUNTS[inp.value].h; }
-        changed();                                   // re-render: height default, azimuth fields
-        return;
-      }
+      else if (f === "antenna" || f === "kind") { for (const a of aps) a[f] = inp.value || null; changed(); return; }
+      else if (f === "color") { for (const a of aps) a.color = inp.value || null; changed({ panel: false }); return; }
       else { const v = parseFloat(inp.value); if (!isFinite(v)) return; for (const a of aps) a[f] = v; }
-      el.querySelector(".eirp").innerHTML = eirpLine();
+      for (const b of BAND_LIST) refreshRadio(b);
       changed({ panel: false });
     };
     inp.addEventListener("input", apply);
     if (inp.tagName === "SELECT") inp.addEventListener("change", apply);
   });
+  el.querySelectorAll("[data-mount]").forEach(btn => btn.addEventListener("click", () => {
+    pushHistory();
+    for (const a of aps) { a.mount = btn.dataset.mount; a.h = MOUNTS[a.mount].h; }
+    changed();                                       // re-render: height default, azimuth field
+  }));
+  el.querySelectorAll("[data-radio]").forEach(cb => cb.addEventListener("change", () => {
+    const b = cb.dataset.radio, k = BK[b];
+    pushHistory();
+    for (const a of aps) {
+      if (!cb.checked) a["tx" + k] = 0;
+      else if (!(apTx(a, b) > 0)) { const m = AP_BY_ID[a.model]; a["tx" + k] = +m?.["tx" + k] || 17; if (b === "6" && !(+a.gain6 > 0)) a.gain6 = +m?.gain6 || +a.gain5 || 4; }
+    }
+    changed();
+  }));
+  el.querySelectorAll("[data-std]").forEach(sel => sel.addEventListener("change", () => {
+    if (sel.value === "__mixed") return;
+    pushHistory(); for (const a of aps) a["std" + BK[sel.dataset.std]] = sel.value; changed({ panel: false });
+  }));
+  el.querySelectorAll("[data-ss]").forEach(sel => sel.addEventListener("change", () => {
+    if (sel.value === "__mixed") return;
+    pushHistory(); for (const a of aps) a["ss" + BK[sel.dataset.ss]] = +sel.value; changed({ panel: false });
+  }));
+  el.querySelectorAll("[data-sgi]").forEach(cb => cb.addEventListener("change", () => {
+    pushHistory(); for (const a of aps) a["sgi" + BK[cb.dataset.sgi]] = cb.checked; changed({ panel: false });
+  }));
+  const addTag = () => {
+    const raw = $("#apTagIn").value.trim(); if (!raw) return;
+    const i = raw.indexOf(":"), g = i < 0 ? { k: raw.slice(0, 40), v: "" } : { k: raw.slice(0, i).trim().slice(0, 40), v: raw.slice(i + 1).trim().slice(0, 80) };
+    pushHistory(); (o.tags ||= []).push(g); changed();
+  };
+  $("#apTagAdd")?.addEventListener("click", addTag);
+  $("#apTagIn")?.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); addTag(); } });
+  el.querySelectorAll("[data-tagdel]").forEach(btn => btn.addEventListener("click", () => { pushHistory(); o.tags.splice(+btn.dataset.tagdel, 1); changed(); }));
   $("#applyAllBtn")?.addEventListener("click", () => {
     pushHistory();
-    for (const a of project.aps) if (a !== o) Object.assign(a, { model: o.model, tx24: o.tx24, tx5: o.tx5, tx6: o.tx6, gain24: o.gain24, gain5: o.gain5, gain6: o.gain6, w24: o.w24, w5: o.w5, w6: o.w6, mount: o.mount, h: o.h, bw: o.bw, antenna: o.antenna, tilt: o.tilt });
+    for (const a of project.aps) if (a !== o) Object.assign(a, { model: o.model, tx24: o.tx24, tx5: o.tx5, tx6: o.tx6, gain24: o.gain24, gain5: o.gain5, gain6: o.gain6, w24: o.w24, w5: o.w5, w6: o.w6, mount: o.mount, kind: o.kind, h: o.h, bw: o.bw, antenna: o.antenna, tilt: o.tilt,
+      std24: o.std24, std5: o.std5, std6: o.std6, ss24: o.ss24, ss5: o.ss5, ss6: o.ss6, sgi24: o.sgi24, sgi5: o.sgi5, sgi6: o.sgi6 });
     changed();
     flash(tf("appliedAll", { n: project.aps.length }));
   });
@@ -2172,6 +2245,8 @@ function renderSettings() {
   $("#marginSel").innerHTML = [0, 3, 5, 8, 10].map(v => `<option value="${v}">${v} dB</option>`).join("");
   $("#marginSel").value = String(st.margin);
   $("#pathsChk").checked = st.paths !== false;
+  $("#fadingSel").innerHTML = [0, 2, 3, 4, 6].map(v => `<option value="${v}">${v ? `${v} dB` : t("fadingOff")}</option>`).join("");
+  $("#fadingSel").value = String(st.fading ?? 0);
   $("#wavesChk").checked = !!st.waves;
   $("#rulersChk").checked = st.rulers !== false;
   $("#dfsChk").checked = !!st.dfs;
@@ -2404,6 +2479,7 @@ $("#clientH").addEventListener("change", e => {
 });
 $("#marginSel").addEventListener("change", e => { project.settings.margin = +e.target.value; renderSettings(); changed({ panel: false }); });
 $("#pathsChk").addEventListener("change", e => { project.settings.paths = e.target.checked; changed({ panel: false }); });
+$("#fadingSel").addEventListener("change", e => { project.settings.fading = +e.target.value; changed({ panel: false }); });
 $("#rulersChk").addEventListener("change", e => { project.settings.rulers = e.target.checked; fit(); scheduleAutosave(); });
 $("#dfsChk").addEventListener("change", e => { project.settings.dfs = e.target.checked; $("#autoDfs").checked = e.target.checked; });
 $("#steerChk").addEventListener("change", e => { project.settings.steer = e.target.checked; changed({ panel: false }); });
@@ -2695,7 +2771,14 @@ function sanitizeOneFloor(data) {
                                    gain24: numOr(a.gain24 ?? a.gain, 3), gain5: numOr(a.gain5 ?? a.gain, 3), gain6: numOr(a.gain6, 0),
                                    ch24: chOr(a.ch24), ch5: chOr(a.ch5), ch6: chOr(a.ch6),
                                    w24: numOr(a.w24, null), w5: numOr(a.w5, null), w6: numOr(a.w6, null),
-                                   mount: own(MOUNTS, a.mount) ? a.mount : null, h: a.h == null ? null : Math.min(30, Math.max(0, numOr(a.h, 2.7))),
+                                   mount: own(MOUNTS, a.mount) || a.mount === "omni" || a.mount === "directional" ? a.mount : null,
+                                   kind: AP_KINDS.includes(a.kind) ? a.kind : null, h: a.h == null ? null : Math.min(30, Math.max(0, numOr(a.h, 2.7))),
+                                   ...Object.fromEntries(BAND_LIST.flatMap(b => { const k = BK[b]; return [
+                                     ["std" + k, RADIO_STDS[b].includes(a["std" + k]) ? a["std" + k] : null],
+                                     ["ss" + k, a["ss" + k] == null ? null : Math.max(1, Math.min(8, Math.round(numOr(a["ss" + k], 2))))],
+                                     ["sgi" + k, a["sgi" + k] !== false]]; })),
+                                   color: /^#[0-9a-f]{6}$/i.test(a.color || "") ? a.color : null,
+                                   tags: arr(a.tags).slice(0, 30).map(g => ({ k: strOr(g?.k, "", 40), v: strOr(g?.v, "", 80) })).filter(g => g.k || g.v),
                                    az: numOr(a.az, 0), bw: Math.min(360, Math.max(10, numOr(a.bw, DEFAULT_BW))),
                                    tilt: Math.min(90, Math.max(-90, numOr(a.tilt, 0))), antenna: own(ANTENNAS, a.antenna) ? a.antenna : null })),
     areas: arr(data.areas).map(a => ({ id: strOr(a.id, uid()), pts: arr(a.pts).map(p => ({ x: numOr(p.x, 0), y: numOr(p.y, 0) })),
@@ -2732,6 +2815,7 @@ function sanitizeOneFloor(data) {
       clientH: Math.min(10, Math.max(0, numOr(s.clientH, bs.clientH))),
       margin: Math.min(20, Math.max(0, numOr(s.margin, bs.margin))),
       paths: s.paths == null ? bs.paths : !!s.paths,
+      fading: [0, 2, 3, 4, 6].includes(+s.fading) ? +s.fading : bs.fading,
       waves: s.waves == null ? bs.waves : !!s.waves,
       rulers: s.rulers == null ? bs.rulers : !!s.rulers,
       dfs: !!s.dfs,

@@ -138,7 +138,7 @@ const stdHasBand = (rank, b) => b !== "6" || rank >= 6.5;
  * apStd / clientStd: "Wi-Fi 4".."Wi-Fi 7"; ss: spatial streams; w: channel width (MHz).
  * Returns { mbps, mcs } (mcs = -1: no link).
  */
-function phyRate(sinr, b, w, apStd, clientStd, ss) {
+function phyRate(sinr, b, w, apStd, clientStd, ss, sgi = true) {
   let rank = Math.min(STD_RANK[apStd] ?? 6, STD_RANK[clientStd] ?? 6);
   if (b === "6") rank = Math.max(rank, 6.5);          // the 6 GHz view assumes a 6E / 7 client
   if (b === "5" && rank === 6.5) rank = 6;
@@ -154,14 +154,33 @@ function phyRate(sinr, b, w, apStd, clientStd, ss) {
     const tbl = RATE_VHT[Math.min(width, rank >= 5 ? 160 : 40)] || RATE_VHT[20];
     per = tbl[Math.min(mcs, tbl.length - 1)];
   }
+  // Short guard interval (Ekahau's checkbox): HT / VHT 400 ns instead of 800 ns (+11%);
+  // HE / EHT 0.8 µs (the table) instead of 1.6 µs without it.
+  per *= rank >= 6 ? (sgi ? 1 : 13.6 / 14.4) : (sgi ? 10 / 9 : 1);
   return { mbps: per * Math.max(1, ss), mcs };
 }
 
-// Wi-Fi standard of an AP (catalogue model, else Wi-Fi 6).
-function apStd(ap) {
+// Wi-Fi standard of an AP (catalogue model, else Wi-Fi 6). With a band, a radio set to its own
+// 802.11 standard (ap.std24 / std5 / std6: "n", "ac", "ax", "be") uses that one.
+const RADIO_STDS = { "2.4": ["n", "ax", "be"], "5": ["n", "ac", "ax", "be"], "6": ["ax", "be"] };
+const STD_OF_LETTERS = { n: "Wi-Fi 4", ac: "Wi-Fi 5", ax: "Wi-Fi 6", be: "Wi-Fi 7" };
+function apStd(ap, band) {
+  const r = band && ap["std" + BK[band]];
+  if (r && STD_OF_LETTERS[r]) return r === "ax" && band === "6" ? "Wi-Fi 6E" : STD_OF_LETTERS[r];
   const m = typeof AP_BY_ID !== "undefined" ? AP_BY_ID[ap.model] : null;
   return m?.std || ap.std || "Wi-Fi 6";
 }
+// 802.11 letters the radio uses on a band: its own setting, else the model's standard.
+function apStdLetters(ap, band) {
+  const r = ap["std" + BK[band]];
+  if (RADIO_STDS[band].includes(r)) return r;
+  const rank = STD_RANK[apStd(ap)] ?? 6;
+  const l = rank >= 7 ? "be" : rank >= 6 ? "ax" : rank >= 5 ? "ac" : "n";
+  return RADIO_STDS[band].includes(l) ? l : band === "6" ? "ax" : band === "2.4" && l === "ac" ? "n" : l;
+}
+// Spatial streams of the AP's radio on a band (default 2) and its short guard interval (default on).
+const apSS = (ap, band) => Math.max(1, Math.min(8, Math.round(+ap["ss" + BK[band]] || 2)));
+const apSgi = (ap, band) => ap["sgi" + BK[band]] !== false;
 
 // ---------- regulatory domains ----------
 // Channels allowed and maximum EIRP (dBm) per country, per band / sub-band. 6 GHz low-power

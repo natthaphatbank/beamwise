@@ -87,10 +87,9 @@ function parsePattern(text, fileName, opts = {}) {
 
 // Pattern for an AP on a band, or null (generic pattern).
 function apPattern(project, ap, band) {
-  const P = project.patterns;
-  if (!P) return null;
-  const e = P[ap.model]?.[band];
-  return e && e.h?.length === 360 && e.v?.length === 360 ? e : null;
+  const e = project.patterns?.[ap.model]?.[band];
+  if (e && e.h?.length === 360 && e.v?.length === 360) return e;
+  return typeof builtinPattern === "function" ? builtinPattern(ap.model, band) : null;
 }
 
 // Gain change (dB) from a measured pattern. azRel: degrees from the AP's pointing direction;
@@ -102,6 +101,18 @@ function patternLookup(p, azRel, elevSigned) {
     return arr[i] * (1 - f) + arr[(i + 1) % 360] * f;
   };
   return Math.max(PATTERN_FLOOR_DB, at(p.h, azRel) + at(p.v, elevSigned));
+}
+
+// One line for reports: which AP models use an imported or a vendor-published pattern.
+function patternSummary() {
+  const nm = id => AP_BY_ID[id] ? `${AP_BY_ID[id].brand} ${AP_BY_ID[id].model}` : id;
+  const used = new Set((project.floors || [{ aps: project.aps }]).flatMap(f => (f.aps || []).map(a => a.model)));
+  const own = Object.keys(project.patterns || {});
+  const pub = [...used].filter(id => !own.includes(id) && typeof hasBuiltinPattern === "function" && hasBuiltinPattern(id));
+  const parts = [];
+  if (own.length) parts.push(own.map(nm).join(", ") + ` (${t("patMeasured")})`);
+  if (pub.length) parts.push(pub.map(nm).join(", ") + ` (${t("patBuiltin")})`);
+  return parts.join(" · ") || t("patGeneric");
 }
 
 // Short revision string so model caches notice pattern changes without hashing arrays.

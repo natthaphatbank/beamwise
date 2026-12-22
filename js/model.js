@@ -9,12 +9,13 @@
 // d3D includes the AP's mounting height above the client device, so the area under a
 // ceiling AP is no longer predicted at an impossible −20 dBm.
 
-// Attenuation per wall crossing at normal incidence, in dB, at 2.4 GHz and 5 GHz.
+// Attenuation per wall crossing at normal incidence, in dB, at 2.4 GHz, 5 GHz and 6 GHz.
 // Typical published values; calibrate with a site survey for real projects.
-// Checked against ITU-R P.2040-3 material parameters (multi-layer slab transmission, typical Thai
-// build-ups): drywall, glass, concrete and heavy concrete agree. Plastered brick was lowered from
-// 8/12: a 7 cm brick wall with 1.5 cm plaster both sides gives 6.0/7.1 dB, a double brick wall
-// 7.4/8.7 dB (an office study, arXiv 1812.00667, measured 5.25 dB per 17 cm plaster wall at 5 GHz).
+// Brick, interior window and thick window use Ekahau AI Pro's default wall types (brick 10 dB,
+// interior window 1 dB, thick window 3 dB), the same on every band as Ekahau lists them, so a
+// design matches what the same plan shows in Ekahau.
+// The others were checked against ITU-R P.2040-3 material parameters (multi-layer slab
+// transmission, typical Thai build-ups): drywall, glass, concrete and heavy concrete agree.
 // AAC is not in P.2040 and wood doors are uncertain, so those stay at the typical values.
 // Display names live in i18n.js (mat_<key>).
 // db6 (6 GHz) follows the same P.2040 trend a little above 5 GHz.
@@ -24,7 +25,7 @@ const MATERIALS = {
   lowe:     { db24: 25, db5: 32, db6: 34,  color: "#2fa3b8" },   // low-E / metal-coated glazing
   wood:     { db24: 4,  db5: 6,  db6: 7,   color: "#c79a5b" },
   aac:      { db24: 6,  db5: 9,  db6: 10,  color: "#d9c27a" },
-  brick:    { db24: 7,  db5: 9,  db6: 10,  color: "#e0835a" },
+  brick:    { db24: 10, db5: 10, db6: 10,  color: "#e0835a" },   // Ekahau "Wall, brick"
   concrete: { db24: 12, db5: 18, db6: 20,  color: "#b0b0b0" },
   concreteHeavy: { db24: 20, db5: 28, db6: 31, color: "#8a8a8a" }, // ≥ 25 cm reinforced / shear wall
   metal:    { db24: 20, db5: 26, db6: 28,  color: "#ff5c8a" },
@@ -35,7 +36,8 @@ const MATERIALS = {
   doorWood: { db24: 4,  db5: 6,  db6: 7,   color: "#a7743a", door: true },
   doorGlass:{ db24: 3,  db5: 5,  db6: 5.5, color: "#4fb3d9", door: true },
   fireDoor: { db24: 12, db5: 16, db6: 18,  color: "#d6336c", door: true },   // steel fire door
-  window:   { db24: 3,  db5: 5,  db6: 5.5, color: "#7fdbff", window: true },
+  window:   { db24: 1,  db5: 1,  db6: 1,   color: "#7fdbff", window: true },   // Ekahau "Window, interior"
+  windowThick: { db24: 3, db5: 3, db6: 3, color: "#3fb0d8", window: true }, // Ekahau "Window, thick"
 };
 const BUILTIN_MATERIALS = Object.keys(MATERIALS);
 // Name shown for a material: user materials carry their own, built-ins are translated.
@@ -64,15 +66,33 @@ const BANDS = {
   "6":   { mhz: 6175 },               // middle of 5925–6425 MHz
 };
 
-// How the AP is mounted. Sets the default height (m) and the antenna pattern.
-//  ceiling: down-tilted internal antennas, ~3 dB weaker towards the horizon
-//  omni: router / wall-plate / desk unit with vertical antennas, null straight below
-//  directional: patch / sector antenna aimed along `az` with half-power beamwidth `bw`
+// How the AP is mounted, as Ekahau offers it: on the ceiling, on a wall or on the floor / a desk.
+// Sets the default height (m) and, with the AP's antenna type (ap.kind), the pattern.
 const MOUNTS = {
-  ceiling:     { h: 2.7 },
-  omni:        { h: 1.2 },
-  directional: { h: 2.5 },
+  ceiling: { h: 2.7 },
+  wall:    { h: 2.2 },
+  floor:   { h: 1.0 },
 };
+// Antenna type of the AP itself (ap.kind), from its model:
+//  ap: ceiling-style unit with down-tilted internal antennas (on a wall it faces along `az`)
+//  omni: router / wall-plate / desk unit with vertical antennas, null straight below
+//  dir: built-in patch / sector antenna aimed along `az` with half-power beamwidth `bw`
+const AP_KINDS = ["ap", "omni", "dir"];
+const WALL_AP_BW = 120;                // a ceiling-style AP on a wall: front half, weak behind
+// Projects before Ceiling / Wall / Floor stored the pattern type as the mount.
+function legacyMount(ap, spec) {
+  if (ap.mount === "omni") return { mount: /wall/i.test(`${spec?.id || ""} ${spec?.model || ""}`) || +ap.h >= 1.5 ? "wall" : "floor", kind: "omni" };
+  if (ap.mount === "directional") return { mount: "wall", kind: "dir" };
+  return null;
+}
+// Pattern used for an AP: its type, turned by how it is mounted.
+function patMode(ap) {
+  const kind = AP_KINDS.includes(ap.kind) ? ap.kind : "ap";
+  if (kind === "omni") return "omni";
+  if (kind === "dir") return "directional";
+  return ap.mount === "wall" ? "wall" : "ceiling";
+}
+const apAimed = ap => ap.antenna || ["directional", "wall"].includes(patMode(ap));
 const DEFAULT_BW = 90;
 
 // Receiving device relative to a laptop reference (dB). Phones have small antennas.
@@ -85,13 +105,14 @@ const DIFF_MAX_DB = 25;
 const NODE_FLOOR_DBM = -100;           // corner nodes weaker than this are not used
 const RELEVANT_DBM = -95;              // below every display floor: the heatmap does not refine it
 
-// Default mount for a catalogue model (routers and mesh nodes sit on a shelf).
+// Default mount and antenna type for a catalogue model (routers and mesh nodes sit on a shelf).
 function mountForModel(spec) {
   const s = `${spec?.id || ""} ${spec?.brand || ""} ${spec?.model || ""}`.toLowerCase();
-  if (/directional/.test(s)) return { mount: "directional", h: 3 };
-  if (/outdoor/.test(s)) return { mount: "omni", h: 3 };
-  if (/router|onu|mesh|deco|velop|eero|nest|zenwifi|wall-plate|wall plate|in-wall|\biw\b/.test(s)) return { mount: "omni", h: /wall/.test(s) ? 1.2 : 1.0 };
-  return { mount: "ceiling", h: MOUNTS.ceiling.h };
+  if (/directional/.test(s)) return { mount: "wall", kind: "dir", h: 3 };
+  if (/outdoor/.test(s)) return { mount: "wall", kind: "omni", h: 3 };
+  if (/router|onu|mesh|deco|velop|eero|nest|zenwifi|wall-plate|wall plate|in-wall|\biw\b/.test(s))
+    return /wall/.test(s) ? { mount: "wall", kind: "omni", h: 1.2 } : { mount: "floor", kind: "omni", h: 1.0 };
+  return { mount: "ceiling", kind: "ap", h: MOUNTS.ceiling.h };
 }
 
 // Free-space path loss at 1 m: 20log10(f MHz) - 27.55
@@ -109,10 +130,12 @@ function apEirp(ap, band, capNbtc) {
 
 // Antenna pattern relative to the datasheet (peak) gain, in dB (≤ 0).
 // dx, dy: horizontal direction in plan pixels (y down); elevDeg: angle below/above horizontal.
+// mode: patMode() — "ceiling" (also on the floor, facing up), "wall", "omni" or "directional".
 function patternAdj(mount, az, bw, dx, dy, elevDeg) {
   const e = Math.abs(elevDeg);
   if (mount === "omni") return e <= 30 ? 0 : -12 * ((e - 30) / 60) ** 2;
-  if (mount === "directional") {
+  if (mount === "wall") bw = WALL_AP_BW;
+  if (mount === "directional" || mount === "wall") {
     let a = 0;
     if (dx || dy) {
       let phi = Math.abs(Math.atan2(dy, dx) * 180 / Math.PI - az) % 360;
@@ -127,12 +150,73 @@ function patternAdj(mount, az, bw, dx, dy, elevDeg) {
   return -2 * (e - 60) / 30;
 }
 
+// ---------- realistic irregularity ----------
+// A real AP does not radiate the same in every direction, and the signal swings a few dB from spot
+// to spot (reflections off furniture, people, ceilings). Ekahau's measured patterns give its
+// heatmaps their uneven, blob-like contours. Beamwise models both, repeatably:
+//  • pattern ripple: a smooth azimuth ripple (about ±4 dB at the horizon, fading to 0 straight
+//    below) fixed per AP model and band, turning with the AP's azimuth. Low-order lobes dominate,
+//    so cells come out egg- and bean-shaped like Ekahau's measured patterns, never round. Its average over all
+//    directions is 0 dB, so the generic pattern stays the azimuth average it was before.
+//  • variation (shadow fading): smooth, spatially correlated noise per AP and band, ~4.5 m and
+//    ~2 m in size, with a standard deviation of settings.fading dB (0 = off), fading in over the
+//    first 2 m from the AP. Mean 0. The same project always gives the same map.
+function hashStr(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function rng(seed) {                    // mulberry32
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const RIPPLE_DB = 4;                    // typical ripple peak at the horizon (dB)
+function rippleFor(model, band) {
+  const r = rng(hashStr(`rip|${model || "custom"}|${band}`));
+  const amp = [1.0, 0.9, 0.45, 0.2], terms = amp.map((a, i) => ({ k: i + 1, a: a * (0.6 + 0.4 * r()), ph: r() * 2 * Math.PI }));
+  const tot = terms.reduce((s, t) => s + t.a, 0);
+  for (const t of terms) t.a *= RIPPLE_DB / tot * 1.6;          // typical peaks ≈ ±RIPPLE_DB
+  return terms;
+}
+function rippleAdj(terms, azDeg, elevDeg) {
+  const w = Math.cos(Math.min(90, Math.abs(elevDeg)) * Math.PI / 180);  // no azimuth straight below
+  if (w < 1e-3) return 0;
+  const p = azDeg * Math.PI / 180;
+  let v = 0;
+  for (const t of terms) v += t.a * Math.cos(t.k * p + t.ph);
+  return Math.max(-RIPPLE_DB * 1.4, Math.min(RIPPLE_DB * 1.4, v)) * w;
+}
+// value noise on a lattice (cell in metres), smoothstep-interpolated, in [-1, 1]
+function hash2(ix, iy, seed) {
+  let h = Math.imul(ix, 374761393) ^ Math.imul(iy, 668265263) ^ seed;
+  h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16;
+  return ((h >>> 0) / 4294967295) * 2 - 1;
+}
+function valueNoise(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, seed), b = hash2(ix + 1, iy, seed), c = hash2(ix, iy + 1, seed), d = hash2(ix + 1, iy + 1, seed);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+const FADE_NORM = 1 / 0.38;             // these two octaves of value noise have σ ≈ 0.38
+function fadeAt(src, cx, cy, mpp) {
+  const xm = cx * mpp, ym = cy * mpp;
+  const n = valueNoise(xm / 4.5, ym / 4.5, src.fseed) + 0.3 * valueNoise(xm / 2, ym / 2, src.fseed ^ 0x5bd1e995);
+  const v = n * FADE_NORM * src.fade;
+  const near = Math.min(1, Math.hypot(cx - src.x, cy - src.y) * mpp / 2);
+  return Math.max(-2.5 * src.fade, Math.min(2.5 * src.fade, v)) * near;
+}
+
 // Pattern of a prepared source: the measured one for its model and band, else the generic one.
 // elevDeg is unsigned; src.down tells whether the client is below the antenna.
 // Downtilt (src.tilt, degrees, + = aimed below the horizon) shifts the vertical cut.
 function srcPattern(src, dx, dy, elevDeg) {
-  const elevRel = (src.down ? elevDeg : -elevDeg) - (src.tilt || 0);
-  if (!src.pat) return patternAdj(src.mount, src.az, src.bw, dx, dy, src.mount === "directional" ? elevRel : elevDeg);
+  const elevRel = (src.down !== !!src.flip ? elevDeg : -elevDeg) - (src.tilt || 0);
+  if (!src.pat) {
+    const base = patternAdj(src.mount, src.az, src.bw, dx, dy, src.mount === "directional" || src.mount === "wall" ? elevRel : elevDeg);
+    if (!src.rip || !(dx || dy)) return base;
+    return base + rippleAdj(src.rip, Math.atan2(dy, dx) * 180 / Math.PI - src.az, src.mount === "wall" ? elevRel : elevDeg);
+  }
   const azRel = (dx || dy ? Math.atan2(dy, dx) * 180 / Math.PI : 0) - src.az;
   return patternLookup(src.pat, azRel, elevRel);
 }
@@ -395,6 +479,8 @@ function rfContext(project, band, override = null) {
     area: project.plan.width * project.plan.height * project.mPerPx ** 2,
     zones: zoneList(project, band),
     patterns: project.patterns || null,          // measured antenna patterns (antenna.js)
+    ripple: true,                                // realistic pattern ripple (see rippleFor), always on
+    fading: Math.max(0, Math.min(6, +st.fading || 0)),   // spot-to-spot variation σ (dB)
     srcCache: new Map(),
   };
 }
@@ -484,18 +570,27 @@ function nodeLinks(rf) {
  */
 function buildSource(rf, ap, { extraLoss = 0, noPaths = false, slabs = null } = {}) {
   const e = apEirp(ap, rf.band, rf.cap);
-  const mount = MOUNTS[ap.mount] ? ap.mount : "ceiling";
-  const h = ap.h !== null && ap.h !== "" && Number.isFinite(+ap.h) ? +ap.h : MOUNTS[mount].h;
+  const mount = patMode(ap);
+  const h = ap.h !== null && ap.h !== "" && Number.isFinite(+ap.h) ? +ap.h : (MOUNTS[ap.mount] || MOUNTS.ceiling).h;
   const src = {
     x: ap.x, y: ap.y, dead: !Number.isFinite(e),
     eff: e + (rf.offset || 0) + rf.clientOff - extraLoss,   // everything that does not depend on the path
     dh: Math.abs(h - rf.clientH), down: h >= rf.clientH, zA: h, slabs, mount, az: +ap.az || 0, bw: +ap.bw || DEFAULT_BW,
-    // pattern: an external antenna's, else a measured one for the model, else the generic mount pattern
+    // pattern: an external antenna's, else a measured one for the model (it is measured with the AP
+    // on the ceiling, so a wall-mounted unit uses the generic wall pattern), else the generic one
     pat: (() => {
       if (ap.antenna && ANTENNAS[ap.antenna]) return antennaPattern(ap.antenna);
-      const p = rf.patterns?.[ap.model]?.[rf.band]; return p && p.h?.length === 360 && p.v?.length === 360 ? p : null;
+      if (mount === "wall") return null;
+      const p = rf.patterns?.[ap.model]?.[rf.band];
+      if (p && p.h?.length === 360 && p.v?.length === 360) return p;
+      // a ceiling-style unit of a model with a published pattern (patterns-ubnt.js)
+      return patMode(ap) === "ceiling" && typeof builtinPattern === "function" ? builtinPattern(ap.model, rf.band) : null;
     })(),
     tilt: +ap.tilt || 0,
+    flip: ap.mount === "floor",                     // on the floor / a desk the unit faces up
+    // generic patterns get the model's ripple (not sector antennas, measured or external patterns)
+    rip: rf.ripple && mount !== "directional" ? rippleFor(ap.model, rf.band) : null,
+    fade: rf.fading || 0, fseed: hashStr(`fade|${ap.id || `${ap.x},${ap.y}`}|${rf.band}`),
     order: [],
   };
   const N = noPaths ? 0 : rf.nodes.n;               // APs on other floors: direct path only
@@ -568,13 +663,19 @@ function buildSource(rf, ap, { extraLoss = 0, noPaths = false, slabs = null } = 
 // are skipped, so pass the best value known so far when taking a maximum over APs.
 function sourceRssi(rf, src, cx, cy, floor = -Infinity) {
   if (src.dead) return -Infinity;
+  if (!src.fade) return pathRssi(rf, src, cx, cy, floor);
+  const f = fadeAt(src, cx, cy, rf.mpp);
+  return pathRssi(rf, src, cx, cy, floor - f) + f;
+}
+// Strongest path from a source to a point (dBm), before the spot-to-spot variation.
+function pathRssi(rf, src, cx, cy, floor = -Infinity) {
   const mpp = rf.mpp, n10 = 10 * rf.n;
   const dx = cx - src.x, dy = cy - src.y, dm = Math.hypot(dx, dy) * mpp;
   const pat = srcPattern(src, dx, dy, Math.atan2(src.dh, dm) * 180 / Math.PI);
   let best = src.eff - rf.pl1 - n10 * Math.log10(Math.max(0.5, Math.hypot(dm, src.dh))) + pat;
   if (src.slabs) best -= slabPathLoss(src, rf.clientH, cx, cy);
   if (best > floor) best -= wallLoss(rf, src.x, src.y, cx, cy, best - floor);
-  sourceRssi.win = sourceRssi.win2 = -1;
+  pathRssi.win = pathRssi.win2 = -1;
   if (!src.order.length) return best;
   // Candidate last nodes: the winners around this point (hint grid), else every node within R.
   const order = _cand;
@@ -619,11 +720,11 @@ function sourceRssi(rf, src, cx, cy, floor = -Infinity) {
             - Math.min(DIFF_MAX_DB, rf.diffK * Math.acos(cos) * 180 / Math.PI);
     if (v <= bound) continue;
     v -= wallLoss(rf, nx[k], ny[k], cx, cy, v - bound);
-    if (v > bound) { bound = best = v; K = Math.pow(10, -bound / n10); sourceRssi.win2 = sourceRssi.win; sourceRssi.win = k; }
+    if (v > bound) { bound = best = v; K = Math.pow(10, -bound / n10); pathRssi.win2 = pathRssi.win; pathRssi.win = k; }
   }
   return best;
 }
-sourceRssi.win = sourceRssi.win2 = -1;
+pathRssi.win = pathRssi.win2 = -1;
 const _cand = [];
 
 // Coarse grid remembering which corner nodes give each area its best indirect path, so a
@@ -635,8 +736,8 @@ function ensureHint(rf, src, plan, cellPx) {
   const win = new Int32Array(cols * rows * 2).fill(-1);   // best and runner-up node per cell
   src.hint = null;                                  // full search while building
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    sourceRssi(rf, src, (c + 0.5) * cellPx, (r + 0.5) * cellPx, RELEVANT_DBM);
-    win[(r * cols + c) * 2] = sourceRssi.win; win[(r * cols + c) * 2 + 1] = sourceRssi.win2;
+    pathRssi(rf, src, (c + 0.5) * cellPx, (r + 0.5) * cellPx, RELEVANT_DBM);
+    win[(r * cols + c) * 2] = pathRssi.win; win[(r * cols + c) * 2 + 1] = pathRssi.win2;
   }
   src.hint = { cell: cellPx, cols, rows, win };
 }
@@ -652,7 +753,7 @@ const _modelCache = new Map();
 function modelFor(project, band, override = null) {
   const st = project.settings || {};
   const key = JSON.stringify([band, override, project.mPerPx, project.calib, project.walls, project.attens,
-    st.env, st.capNbtc, st.country, st.client, st.clientH, st.paths, project.plan.width, project.plan.height, patternsRev(project), materialsRev(project)]);
+    st.env, st.capNbtc, st.country, st.client, st.clientH, st.paths, st.fading, project.plan.width, project.plan.height, patternsRev(project), materialsRev(project)]);
   let rf = _modelCache.get(key);
   if (rf) { _modelCache.delete(key); _modelCache.set(key, rf); }
   else {
@@ -662,7 +763,7 @@ function modelFor(project, band, override = null) {
   }
   const used = new Map();
   const make = (ap, opt) => {
-    const k = JSON.stringify([ap.model, ap.x, ap.y, apTx(ap, band), apGain(ap, band), ap.ch5, ap.ch6, ap.w6, ap.mount, ap.h, ap.az, ap.bw, ap.tilt, ap.antenna, opt && opt.extraLoss, opt && opt.sig]);
+    const k = JSON.stringify([ap.id, ap.model, ap.x, ap.y, apTx(ap, band), apGain(ap, band), ap.ch5, ap.ch6, ap.w6, ap.mount, ap.kind, ap.h, ap.az, ap.bw, ap.tilt, ap.antenna, opt && opt.extraLoss, opt && opt.sig]);
     const s = used.get(k) || rf.srcCache.get(k) || buildSource(rf, ap, opt);
     used.set(k, s);
     return s;
@@ -728,9 +829,10 @@ function crossFloorAps(project, band) {
     if (j === me) return;
     const fm = +f.mPerPx || mpp, fox = +f.ox || 0, foy = +f.oy || 0;
     for (const ap of f.aps || []) {
-      const mount = MOUNTS[ap.mount] ? ap.mount : "ceiling";
-      const h = (Number.isFinite(+ap.h) && ap.h !== null && ap.h !== "" ? +ap.h : MOUNTS[mount].h) + el[j] - el[me];
-      const extra = j < me && mount === "ceiling" ? UPWARD_CEILING_DB : 0;
+      const mode = patMode(ap);
+      const h = (Number.isFinite(+ap.h) && ap.h !== null && ap.h !== "" ? +ap.h : (MOUNTS[ap.mount] || MOUNTS.ceiling).h) + el[j] - el[me];
+      // a ceiling AP sends little upwards, one on the floor (facing up) little downwards
+      const extra = mode === "ceiling" && (ap.mount === "floor" ? j > me : j < me) ? UPWARD_CEILING_DB : 0;
       // slabs between the two floors, at their height relative to this floor, with their openings
       // (atriums, voids, stair wells) moved into this floor's plan coordinates
       const slabs = [];

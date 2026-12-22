@@ -156,7 +156,7 @@ Object.assign(I18N.ko, {
   openingNote: "개구부는 이 층 슬래브(이 층과 아래층 사이)에 있습니다 • 여러 층에 걸친 아트리움은 뚫린 층마다 추가하세요",
   openingAdded: "바닥 개구부를 추가했습니다", openingCopyUp: "위의 모든 층에 복사({n})", openingCopied: "개구부를 {n}개 층에 복사했습니다",
   ceilLbl: "천장 높이", ceilAuto: "기본값", ceilApply: "이 영역의 천장 AP를 이 높이로 설정", ceilApplied: "AP {n}대를 {h} m로 설정했습니다",
-  mat_block: "콘크리트 블록", mat_brickDouble: "이중 벽돌", mat_elevator: "엘리베이터 샤프트", mat_doorWood: "나무 문", mat_doorGlass: "유리문", mat_fireDoor: "방화문(강철)", mat_window: "창문(유리)",
+  mat_block: "콘크리트 블록", mat_brickDouble: "이중 벽돌", mat_elevator: "엘리베이터 샤프트", mat_doorWood: "나무 문", mat_doorGlass: "유리문", mat_fireDoor: "방화문(강철)", mat_window: "창문(실내)", mat_windowThick: "창문(두꺼운 유리)",
   matManage: "+ 내 재질 / 모든 재질 값", matTitle: "벽 재질", matHelp: "이 작업용 재질을 만들고 대역별 1회 투과 손실(dB)을 입력; 두께는 참고용 • 프로젝트 파일에 저장 • 아래는 기본 재질 값",
   matThick: "두께(cm)", matNone: "아직 내 재질이 없습니다", matBuiltin: "기본 재질", matAdd: "재질 추가", matNew: "재질", matInUse: "이 재질을 쓰는 벽이 있습니다. 먼저 바꾸세요",
   toolDoor: "문 / 창 (D)", tlDoor: "문", k_door: "벽에 문 / 창 넣기",

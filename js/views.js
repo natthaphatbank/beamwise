@@ -218,7 +218,7 @@ function capacityLoads(project, grid, serving, rate, aIdx, nSrc, sinr = null, ct
       let r = rate[k];
       if (sinr && ctx && (e.T.std || e.T.ss !== ctx.ss)) {
         const me = ctx.info[s];
-        r = phyRate(sinr[k], band, me.w, me.std, e.T.std || ctx.clientStd, e.T.ss).mbps;
+        r = phyRate(sinr[k], band, me.w, me.std, e.T.std || ctx.clientStd, Math.min(e.T.ss ?? ctx.ss, me.ss), me.sgi).mbps;
       }
       if (!(r > 0)) { L.unserved += dev; continue; }    // no usable link there: those devices cannot connect
       const mb = dev * (e.T.mbps ?? areaMbps(a));
@@ -233,7 +233,7 @@ function capacityLoads(project, grid, serving, rate, aIdx, nSrc, sinr = null, ct
 function radioInfo(aps, band) {
   return aps.map(ap => {
     const w = apWidth(ap, band), ch = apCh(ap, band);
-    return { w, span: chSpan(band, ch ?? channelPlan(band, w, true)[0], w), hasCh: ch != null, noise: noiseFloor(w), std: apStd(ap) };
+    return { w, span: chSpan(band, ch ?? channelPlan(band, w, true)[0], w), hasCh: ch != null, noise: noiseFloor(w), std: apStd(ap, band), ss: apSS(ap, band), sgi: apSgi(ap, band) };
   });
 }
 
@@ -283,7 +283,7 @@ function cellMetrics(sig, ctx) {
   const nMw = Math.pow(10, me.noise / 10);
   const snr = s1 - me.noise;
   const sinr = s1 - 10 * Math.log10(nMw + iMw);
-  const rate = phyRate(sinr, ctx.band, me.w, me.std, ctx.clientStd, ctx.ss).mbps;
+  const rate = phyRate(sinr, ctx.band, me.w, me.std, ctx.clientStd, Math.min(ctx.ss, me.ss ?? ctx.ss), me.sgi ?? true).mbps;
   // Expected (estimated) user experience: throughput shares airtime with co-channel APs; packet
   // loss follows SINR (frame error curve); round-trip time = base + frame airtime + contention + retries.
   const throughput = rate * AIRTIME_EFF / (1 + cci);

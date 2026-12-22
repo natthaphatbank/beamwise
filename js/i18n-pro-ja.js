@@ -156,7 +156,7 @@ Object.assign(I18N.ja, {
   openingNote: "開口はこの階のスラブ（この階と下の階の間）にあります • 複数階にまたがる吹き抜けは開いている各階に追加",
   openingAdded: "床の開口を追加しました", openingCopyUp: "上のすべての階にコピー（{n}）", openingCopied: "開口を {n} フロアにコピーしました",
   ceilLbl: "天井高", ceilAuto: "既定", ceilApply: "このエリアの天井設置 AP をこの高さにする", ceilApplied: "AP {n} 台を {h} m にしました",
-  mat_block: "コンクリートブロック", mat_brickDouble: "二重レンガ壁", mat_elevator: "エレベーターシャフト", mat_doorWood: "木製ドア", mat_doorGlass: "ガラスドア", mat_fireDoor: "防火扉（鋼製）", mat_window: "窓（ガラス）",
+  mat_block: "コンクリートブロック", mat_brickDouble: "二重レンガ壁", mat_elevator: "エレベーターシャフト", mat_doorWood: "木製ドア", mat_doorGlass: "ガラスドア", mat_fireDoor: "防火扉（鋼製）", mat_window: "窓（室内）", mat_windowThick: "窓（厚ガラス）",
   matManage: "+ マイ材質 / すべての材質値", matTitle: "壁の材質", matHelp: "この案件用の材質を作成し、帯域ごとの透過 1 回あたりの損失 (dB) を入力。厚さは参考 • プロジェクトファイルに保存 • 下に既定値を表示",
   matThick: "厚さ (cm)", matNone: "まだマイ材質はありません", matBuiltin: "既定の材質", matAdd: "材質を追加", matNew: "材質", matInUse: "この材質を使う壁があります。先に変更してください",
   toolDoor: "ドア / 窓 (D)", tlDoor: "ドア", k_door: "壁にドア / 窓を入れる",

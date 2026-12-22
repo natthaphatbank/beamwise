@@ -76,7 +76,7 @@ async function buildSummaryXlsx(onProgress = () => {}) {
     [t("requirement"), reqText()],
     [t("clientDevice"), `${t("client_" + st.client)} · ${st.clientStd} · ${clientStreams(st)} SS`],
     [t("capReg"), st.capNbtc ? `✓ ${t("cty_" + (st.country || "TH"))}` : "—"],
-    [t("patRow"), project.patterns ? Object.keys(project.patterns).join(", ") : t("patGeneric")],
+    [t("patRow"), patternSummary()],
     [],
     [B(t("summary"))],
     [B(t("floorLbl")), B("AP"), B(`${t("area")} (m²)`), ...bands.flatMap(b => [B(`${t("meetsShort")} ${b}G (%)`), B(`${t("covNone")} ${b}G (%)`), B(`Avg ${b}G (dBm)`)])],

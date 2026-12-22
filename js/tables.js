@@ -72,15 +72,19 @@ function openApTable() {
 
 function apTableCsv(rows) {
   const head = [t("floorLbl"), t("apName"), t("apModel"), t("mount"), "h (m)", "x (m)", "y (m)"];
-  for (const b of BAND_LIST) head.push(`${b}G Tx (dBm)`, `${b}G ${t("gainShort")} (dBi)`, `${b}G EIRP`, `${b}G ${t("chShort")}`, `${b}G MHz`);
+  for (const b of BAND_LIST) head.push(`${b}G Tx (dBm)`, `${b}G ${t("gainShort")} (dBi)`, `${b}G EIRP`, `${b}G ${t("chShort")}`, `${b}G MHz`, `${b}G 802.11`, `${b}G ${t("ssLbl")}`, `${b}G SGI`);
+  head.push(t("apTags"));
   const out = [head];
   for (const r of rows) {
     const spec = AP_BY_ID[r.ap.model], m = +r.f.mPerPx || project.mPerPx;
     const line = [r.f.name, r.ap.name, spec ? `${spec.brand} ${spec.model}` : t("custom"), t("mount_" + r.ap.mount), r.ap.h, +(r.ap.x * m).toFixed(2), +(r.ap.y * m).toFixed(2)];
     for (const b of BAND_LIST) {
       const e = apEirp(r.ap, b, project.settings.capNbtc);
-      line.push(apTx(r.ap, b), apGain(r.ap, b), Number.isFinite(e) ? e : "", apCh(r.ap, b) ?? "", apTx(r.ap, b) > 0 ? apWidth(r.ap, b) : "");
+      const on = apTx(r.ap, b) > 0;
+      line.push(apTx(r.ap, b), apGain(r.ap, b), Number.isFinite(e) ? e : "", apCh(r.ap, b) ?? "", on ? apWidth(r.ap, b) : "",
+        on ? apStdLetters(r.ap, b) : "", on ? apSS(r.ap, b) : "", on ? (apSgi(r.ap, b) ? "on" : "off") : "");
     }
+    line.push((r.ap.tags || []).map(g => g.v ? `${g.k}: ${g.v}` : g.k).join("; "));
     out.push(line);
   }
   return out;

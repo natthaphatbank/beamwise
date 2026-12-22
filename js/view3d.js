@@ -322,7 +322,7 @@ const View3D = (() => {
         new THREE.MeshBasicMaterial({ color: apColor }));
       led.position.set(x, h, z);
       root.add(led);
-      if (ap.mount === "directional") {             // aim arrow along the azimuth
+      if (["directional", "wall"].includes(patMode(ap))) {   // aim arrow along the azimuth
         const a = (ap.az || 0) * Math.PI / 180;
         const dir = new THREE.Vector3(Math.cos(a), 0, Math.sin(a));   // same angle as the 2D wedge (plan y = scene z)
         root.add(new THREE.ArrowHelper(dir, new THREE.Vector3(x, h, z), r * 6, apColor.getHex(), r * 2, r * 1.2));
