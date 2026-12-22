@@ -3,7 +3,7 @@
 // Build stamp, the same as <html data-build> in index.html: change both on every release that
 // changes the page. An old index.html from a cache next to a new app.js (or the other way round)
 // leaves controls empty, so a mismatch reloads the page once from the network.
-const BUILD = "2026-12-22b";
+const BUILD = "2026-12-22c";
 (function checkBuild() {
   const page = document.documentElement.dataset.build || "";
   const key = "bw-build-reload";
@@ -39,16 +39,16 @@ function newProject() {
     probes: [],                    // signal check pins {id, x, y}
     calib: null,                   // fitted model correction {n, off24, off5, off6, ...} or null
     settings: {
-      band: "5", env: 1, opacity: 0.75,
+      band: "5", env: 0, opacity: 0.75,   // env 0 = free space (n 2.0) + walls, as Ekahau
       minDbm: "auto",              // display floor: "auto" = requirement - 15 dB
       req: "auto",                 // required RSSI: "auto" = by building type
       capNbtc: true,               // apply the country's power limits (REG in radio.js)
       country: "TH",
-      client: "phone",             // receiving device (CLIENTS in model.js)
+      client: "laptop",            // receiving device (CLIENTS in model.js); 0 dB, as Ekahau shows it
       clientH: DEFAULT_CLIENT_H,   // m above the floor
       margin: 3,                   // dB design margin for signal fluctuation (fading, people, devices)
       paths: true,                 // dominant paths around corners / along corridors
-      fading: 2,                   // spot-to-spot variation σ in dB (0 = off; the pattern ripple stays)
+      fading: 0,                   // spot-to-spot variation σ in dB (0 = off, as Ekahau; the pattern ripple stays)
       waves: !matchMedia("(prefers-reduced-motion: reduce)").matches,
       rulers: true,
       dfs: false,                  // let auto channels use 5 GHz DFS channels (52–144)
@@ -2470,6 +2470,13 @@ function renderCalib() {
 $("#bandSeg").addEventListener("click", e => {
   const b = e.target.closest("[data-band]"); if (!b) return;
   project.settings.band = b.dataset.band; renderSettings(); changed();
+});
+// One click to the settings Ekahau AI Pro predicts with: free space + walls, the signal as
+// received with no device offset, and no random spot-to-spot variation.
+$("#btnEkahau").addEventListener("click", () => {
+  Object.assign(project.settings, { env: 0, client: "laptop", fading: 0 });
+  renderSettings(); changed({ panel: false });
+  flash(t("ekMatchDone"));
 });
 $("#envSel").addEventListener("change", e => { project.settings.env = +e.target.value; renderSettings(); changed({ panel: false }); });
 $("#reqSel").addEventListener("change", e => { project.settings.req = e.target.value === "auto" ? "auto" : +e.target.value; renderSettings(); changed({ panel: false }); });

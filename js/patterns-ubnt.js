@@ -35,6 +35,25 @@ const UBNT_PATTERNS = {
   "ubnt-uap-nanohd": { "2.4": "BAQEBAQDAwMDAwMDAwMDAwMDBAQEBAQEBQUFBgYGBwcICAgJCgoKCwsMDAwMDAwMDAwLCwoKCgkJCAgHBwYGBgUFBQQEBAQEBAQEBAQEBAQEBAQEBAQEBQUFBQUFBQUGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBwcHBwgICAgICQkJCQkJCQkJCAgICAcHBgYGBQUEBAQDAwICAgIBAQEAAAAAAAAAAAAAAAAAAAEBAQICAgIDAwQEBAUFBQYGBgcHCAgICAgJCQkJCQkJCQkJCAgICAgHBwcHBgYGBgYFBQUFBQQEBAQEBAQEBAQEBAQEBAQEBAQFBQUFBQUFBQUFBQUFBQUEBAQEBAQEBAQEBAQEBAQEBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBgYGBgYGBgYGBgYGBgUFBQUFBQUFBAQE|DQ0NDAwMDAsLCwoKCgoJCQgICAgIBwcHBgYGBgUFBQUEBAQEBAQEAwMDAwMDAgICAgICAgICAgICAgICAgICAgICAgICAgICAgMDAwMDAwMEBAQEBAQFBQUGBgYGBwcHBwgICAgICAgIBwcHBwYGBgYGBQUEBAQEAwMDAgICAgEBAQEBAAAAAAAAAAAAAAAAAAAAAAEBAQEBAgICAgIDAwQEBAQFBQUGBgYHBwgICAgJCQoKCgsLDAwMDQ0ODg4PDxAQEBEREhISExMUFBQVFRYWFhYXFxgYGBgYGBgYFxcXFxYWFhYWFhUVFRUUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQTExMTExMSEhISEhISEhISEhISEhISEhISEhITExMTExQUFBQUFRUVFRUVFRUVFRUVFBQUFBQUFBMTExMSEhISEhERERAQEBAPDw8ODg4O", "5": "AgICAgMDBAQEBQYGBgcICAgJCQoKCgoKCgoKCgkJCQkICAgICAgICAkJCAgICAgIBwcHBgYGBgYGBgYGBwcHCAgICAgICAgICAgICAcHBwcGBgYGBwcHCAgICQkJCQkJCQgICAgHBwYGBgYGBgcHCAgJCgoLDAwNDQ0NDQ0MDAwMDAsLCwwMDAwNDQ0NDQwMDAwLCwoKCgoKCQkJCQkJCgoKCgoKCwsLCwsLDAwMDAsLCwsLCgoKCgoKCgoKCgoKCwsLCwsLCwsLCwsKCgoKCgkJCQgICAgICAgICAgICAcHBwcGBgYGBgYGBgYGBgYGBgYGBgcHBwcHBwYGBgYGBgYGBgYGBgYGBgYGBwcHBwcHBwcHBwcHBwcGBgYGBgYGBgYFBQUFBQUEBAQEBAQEBAQEBAQEBAMDAwMDAwMDAwICAgICAgEBAQEAAAAAAAAAAAAAAAABAQEBAgICAgICAgICAgICAgIC|DQwMDAsLCgoKCQkICAgIBwcGBgYFBQUEBAQEBAQEBAQDAwQEBAQEBAQFBQYGBgYHBwcICAgICAgHBwYGBgUEBAQDAwICAgICAQEBAgICAgICAwMDAwMDAwMDAwMDAwMDAgICAgICAgEBAQEAAAAAAAAAAAAAAAABAQEBAgICAwMEBAQFBQUGBgYGBwcICAgJCQoKCgsLDAwMDA0NDQ4ODg8PEBAQEBEREhISEhMTExQUFBUVFRYWFhcXFxgYGBgZGRkaGhoaGxsbGxscHBwcHBwcHBwcHBwcHBwcHBwdHR0eHh4eHx8fICAgISEiIiIiIiIiIiIiIiIiIiIjIyMkJCUlJiYnKCgoKCgoKCgoKCgoKCkpKiorLC0uLzAwMTExMTAwLy4sKykoJyYkJCMiIiEgICAgHx8fHx4eHh4dHRwcHBsbGhoZGRgYGBcXFhYWFRUUFBQTExISEhIRERAQEBAPDw4ODg4N" },
 };
 
+// The measured azimuth cut swings up to 4 dB every 15-30 degrees, which draws a flower on the
+// heatmap. Ekahau AI Pro draws smooth ovals for the same AP, so only the broad shape is kept:
+// the first PATTERN_HARMONICS Fourier terms (1 = lopsided, 2 = oval), peak back at 0 dB.
+const PATTERN_HARMONICS = 2;
+function smoothCut(a, K) {
+  const N = a.length, re = [], im = [];
+  for (let k = 0; k <= K; k++) {
+    let r = 0, i = 0;
+    for (let n = 0; n < N; n++) { const t = 2 * Math.PI * k * n / N; r += a[n] * Math.cos(t); i += a[n] * Math.sin(t); }
+    re.push(r / N); im.push(i / N);
+  }
+  const out = Array.from({ length: N }, (_, n) => {
+    let v = re[0];
+    for (let k = 1; k <= K; k++) { const t = 2 * Math.PI * k * n / N; v += 2 * (re[k] * Math.cos(t) + im[k] * Math.sin(t)); }
+    return v;
+  });
+  const top = Math.max(...out);
+  return out.map(v => v - top);
+}
 const _builtinPat = new Map();
 // Built-in pattern of a catalogue model on a band, or null.
 function builtinPattern(model, band) {
@@ -45,7 +64,7 @@ function builtinPattern(model, band) {
   if (!p) {
     const cut = b64 => Array.from(atob(b64), ch => -ch.charCodeAt(0) / 4);
     const [h, v] = s.split("|");
-    p = { name: "Ubiquiti", gain: null, h: cut(h), v: cut(v), builtin: true };
+    p = { name: "Ubiquiti", gain: null, h: smoothCut(cut(h), PATTERN_HARMONICS), v: cut(v), builtin: true };
     _builtinPat.set(k, p);
   }
   return p;
