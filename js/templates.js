@@ -410,7 +410,7 @@ async function applyTemplate(key, vals, { auto, model, layout = "same" }, onProg
     for (let i = 0; i < rounds; i++) {
       if (i !== project.floorIdx) switchFloor(i);
       const res = await autoPlace(project, { band: project.settings.band, req: reqDbm(), reqAt: areaReqAt, target: 0.95,
-        maxAps: 40, keep: false, spacing: "auto", wallGap: 0.5 / project.mPerPx, modelId: project.newApModel }, p => onProgress((i + p) / rounds));
+        maxAps: 40, keep: false, spacing: "auto", wallGap: "auto", modelId: project.newApModel }, p => onProgress((i + p) / rounds));
       for (const q of res.aps) project.aps.push(makeAp(q));
       await addApsForCapacity(project, project.settings.band, 30, makeAp);      // then enough APs for the devices
       project.aps.forEach((a, j) => { a.name = nf > 1 ? `AP-${i + 1}${String(j + 1).padStart(2, "0")}` : `AP-${j + 1}`; });

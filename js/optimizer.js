@@ -4,15 +4,16 @@
 // Auto design options (project.settings.auto, cleaned by cleanAuto in app.js).
 // band: "view" = the band on screen; sig: "auto" = the requirement (areas keep their own);
 // k: APs that must reach it (2 = roaming / voice); spacing / wallGap in m (0 = off,
-// spacing "auto" = half the radius one AP really covers here, 5..12 m);
+// spacing "auto" = half the radius one AP really covers here, 5..12 m; wallGap "auto" = 1 m,
+// or the middle of a corridor / small room narrower than 2 m);
 // w5: 5 GHz width set before channels are assigned ("keep" = each AP's own).
-const AUTO_DEFAULTS = { band: "view", sig: "auto", target: 0.95, k: 1, maxAps: 12, keep: false, spacing: "auto", wallGap: 0.5, chans: true, w5: "keep",
+const AUTO_DEFAULTS = { band: "view", sig: "auto", target: 0.95, k: 1, maxAps: 12, keep: false, spacing: "auto", wallGap: "auto", chans: true, w5: "keep",
   // auto-planner dialog (autoplan.js): power / height for new APs (null = model), capacity step,
   // 2.4 GHz channel plan, allowed 5 / 6 GHz channels (null = every allowed one) and 6 GHz width
-  tx24: null, tx5: null, tx6: null, h: null, cap: false, p24: "1,6,11", c5: null, c6: null, w6: "keep", v: 2 };
+  tx24: null, tx5: null, tx6: null, h: null, cap: false, p24: "1,6,11", c5: null, c6: null, w6: "keep", v: 3 };
 const AUTO_SIGS = [-60, -65, -67, -70, -72, -75];
 const AUTO_SPACINGS = ["auto", 0, 5, 8, 10, 15];
-const AUTO_GAPS = [0, 0.5, 1, 2];
+const AUTO_GAPS = ["auto", 0, 0.5, 1, 2];
 
 const tick = () => new Promise(r => setTimeout(r, 0));
 
@@ -20,7 +21,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
  * Greedy set-cover placement + one local refinement pass.
  * opts: { band, req (dBm), reqAt (optional per-point requirement), target (0..1), maxAps, keep (bool), modelId,
  *         k (1 = one AP must reach the requirement, 2 = two APs: for roaming / voice),
- *         spacing (px, minimum distance between APs, 0 = off, "auto" = from the AP's reach), wallGap (px, keep APs this far from walls) }
+ *         spacing (px, minimum distance between APs, 0 = off, "auto" = from the AP's reach), wallGap (px, keep APs this far from walls, "auto" = 1 m or mid-corridor) }
  * Returns { aps: [{x, y}], coverage, evaluated }.
  */
 async function autoPlace(project, opts, onProgress = () => {}) {
@@ -54,9 +55,16 @@ async function autoPlace(project, opts, onProgress = () => {}) {
   for (let i = 0; i < nc; i++) reqMin = Math.min(reqMin, reqC[i]);
   const step = Math.max(Math.sqrt((bw * bh) / 300), 1 / mpp);
   const cands = [];
-  const gap = Math.max(0, +opts.wallGap || 0);
+  const gapAuto = opts.wallGap === "auto";
+  const gap = gapAuto ? 1 / mpp : Math.max(0, +opts.wallGap || 0);
   const nearWall = (x, y) => gap > 0 && project.walls.some(w => segDist(x, y, w.x1, w.y1, w.x2, w.y2) < gap);
-  for (let y = box.y0 + step / 2; y < box.y1; y += step) for (let x = box.x0 + step / 2; x < box.x1; x += step) if (inAreas(project, x, y) && !nearWall(x, y)) cands.push({ x, y });
+  const seen = new Set(), keyOf = q => Math.round(q.x / (step / 3)) + "," + Math.round(q.y / (step / 3));
+  for (let y = box.y0 + step / 2; y < box.y1; y += step) for (let x = box.x0 + step / 2; x < box.x1; x += step) {
+    const q = gapAuto ? fitFromWalls(project.walls, x, y, gap, 0.3 / mpp) : !nearWall(x, y) && { x, y };
+    if (!q || !inAreas(project, q.x, q.y)) continue;
+    const key = keyOf(q);
+    if (!seen.has(key)) { seen.add(key); cands.push(q); }
+  }
   if (!nc || !cands.length) return { aps: [], coverage: 0, evaluated: 0, spacing: 0 };
 
   const hintPx = Math.max(1.5 / mpp, cell * 2);     // coarse corner-path hints: fast, close enough to rank candidates
@@ -145,6 +153,47 @@ async function autoPlace(project, opts, onProgress = () => {}) {
 }
 
 // distance from a point to a segment (px)
+// Wall-gap "auto" for one candidate spot: in the open, move it out to `gap` from the nearest
+// wall; where the space is narrower than 2 x gap (a corridor, a small room), move it to the
+// middle instead. Null when no such spot is at least `minGap` from every wall.
+function fitFromWalls(walls, x, y, gap, minGap) {
+  const near = (x, y) => {
+    let d = Infinity, px = x, py = y;
+    for (const w of walls) {
+      const dx = w.x2 - w.x1, dy = w.y2 - w.y1, L = dx * dx + dy * dy;
+      const k = L ? Math.max(0, Math.min(1, ((x - w.x1) * dx + (y - w.y1) * dy) / L)) : 0;
+      const qx = w.x1 + k * dx, qy = w.y1 + k * dy, e = Math.hypot(x - qx, y - qy);
+      if (e < d) { d = e; px = qx; py = qy; }
+    }
+    return { d, px, py };
+  };
+  // distance from (x, y) along (ux, uy) to the first wall, up to `max`
+  const ray = (x, y, ux, uy, max) => {
+    let t = max;
+    for (const w of walls) {
+      const ex = w.x2 - w.x1, ey = w.y2 - w.y1, den = ux * ey - uy * ex;
+      if (Math.abs(den) < 1e-9) continue;
+      const s = ((w.x1 - x) * ey - (w.y1 - y) * ex) / den, u = ((w.x1 - x) * uy - (w.y1 - y) * ux) / den;
+      if (s > 1e-6 && s < t && u >= 0 && u <= 1) t = s;
+    }
+    return t;
+  };
+  let q = { x, y };
+  for (let it = 0; it < 3; it++) {                     // a corner needs a push from each wall
+    const n = near(q.x, q.y);
+    if (n.d >= gap * 0.98) return q;
+    if (n.d < 1e-6) return null;                       // right on a wall: no side to move to
+    const ux = (q.x - n.px) / n.d, uy = (q.y - n.py) / n.d;
+    const across = ray(n.px + ux * 1e-3, n.py + uy * 1e-3, ux, uy, 2 * gap);
+    if (across < 2 * gap) {                            // narrow: the middle of the gap
+      const m = { x: n.px + ux * across / 2, y: n.py + uy * across / 2 };
+      return near(m.x, m.y).d >= Math.max(minGap, across * 0.45) ? m : null;
+    }
+    q = { x: n.px + ux * gap, y: n.py + uy * gap };
+  }
+  return near(q.x, q.y).d >= gap * 0.98 ? q : null;
+}
+
 function segDist(px, py, x1, y1, x2, y2) {
   const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy;
   const k = L ? Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L)) : 0;

@@ -2600,9 +2600,11 @@ function cleanAuto(a) {
     keep: !!a.keep,
     // v2: spacing "auto" and 0.5 m from walls became the defaults; older files saved "off" (0)
     // as the default only, so they move to the new ones once
-    spacing: a.spacing === "auto" || (a.v !== 2 && !+a.spacing) ? "auto" : AUTO_SPACINGS.includes(+a.spacing) ? +a.spacing : d.spacing,
-    wallGap: a.v !== 2 && !+a.wallGap ? d.wallGap : AUTO_GAPS.includes(+a.wallGap) ? +a.wallGap : d.wallGap,
-    v: 2,
+    // v2: spacing "auto" became the default, v3: wall gap "auto" (1 m, mid-corridor when narrower).
+    // Older files saved the old default (off / 0.5 m) only, so they move to the new one once.
+    spacing: a.spacing === "auto" || (!(a.v >= 2) && !+a.spacing) ? "auto" : AUTO_SPACINGS.includes(+a.spacing) ? +a.spacing : d.spacing,
+    wallGap: a.wallGap === "auto" || (!(a.v >= 3) && (!+a.wallGap || +a.wallGap === 0.5)) ? "auto" : AUTO_GAPS.includes(+a.wallGap) ? +a.wallGap : d.wallGap,
+    v: 3,
     chans: a.chans == null ? d.chans : !!a.chans,
     w5: a.w5 === "keep" || WIDTHS["5"].includes(+a.w5) ? (a.w5 === "keep" ? "keep" : +a.w5) : d.w5,
     w6: WIDTHS["6"].includes(+a.w6) ? +a.w6 : "keep",
