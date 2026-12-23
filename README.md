@@ -114,7 +114,7 @@ Rule-based algorithms that run in the browser (free and offline), using the same
   - **AP model**, **Design for band** (the band on screen or a fixed one) and **Signal to reach** (the requirement, with each area's own value, or a fixed dBm).
   - **Target coverage** (80–99 %) and **APs that must reach it**: 1 AP for coverage, or 2 APs so devices can roam and voice calls keep a backup AP.
   - **Max APs** and **Keep existing APs**.
-  - **More options**: **Min distance between APs** (spreads APs out for capacity), **Keep away from walls** (APs not mounted right against a wall) and **Assign channels after placing**.
+  - **More options**: **Min distance between APs** (Auto by default: half the radius one AP really covers on this plan, 5–12 m, so APs never end up side by side), **Keep away from walls** (0.5 m by default, so APs are not mounted right against a wall) and **Assign channels after placing**.
   - The options are saved in the project file.
 - **Auto-assign channels**: re-plans channels on every band and every floor to reduce interference, using each radio's width and weighting neighbours by spectral overlap. 5 GHz prefers channels 149+ (higher NBTC limit). The card can first set one **5 GHz channel width** on every AP, and DFS channels (52–144) are used only when **DFS** is on (same switch as under Advanced).
 

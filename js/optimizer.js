@@ -3,14 +3,15 @@
 
 // Auto design options (project.settings.auto, cleaned by cleanAuto in app.js).
 // band: "view" = the band on screen; sig: "auto" = the requirement (areas keep their own);
-// k: APs that must reach it (2 = roaming / voice); spacing / wallGap in m (0 = off);
+// k: APs that must reach it (2 = roaming / voice); spacing / wallGap in m (0 = off,
+// spacing "auto" = half the radius one AP really covers here, 5..12 m);
 // w5: 5 GHz width set before channels are assigned ("keep" = each AP's own).
-const AUTO_DEFAULTS = { band: "view", sig: "auto", target: 0.95, k: 1, maxAps: 12, keep: false, spacing: 0, wallGap: 0, chans: true, w5: "keep",
+const AUTO_DEFAULTS = { band: "view", sig: "auto", target: 0.95, k: 1, maxAps: 12, keep: false, spacing: "auto", wallGap: 0.5, chans: true, w5: "keep",
   // auto-planner dialog (autoplan.js): power / height for new APs (null = model), capacity step,
   // 2.4 GHz channel plan, allowed 5 / 6 GHz channels (null = every allowed one) and 6 GHz width
-  tx24: null, tx5: null, tx6: null, h: null, cap: false, p24: "1,6,11", c5: null, c6: null, w6: "keep" };
+  tx24: null, tx5: null, tx6: null, h: null, cap: false, p24: "1,6,11", c5: null, c6: null, w6: "keep", v: 2 };
 const AUTO_SIGS = [-60, -65, -67, -70, -72, -75];
-const AUTO_SPACINGS = [0, 5, 8, 10, 15];
+const AUTO_SPACINGS = ["auto", 0, 5, 8, 10, 15];
 const AUTO_GAPS = [0, 0.5, 1, 2];
 
 const tick = () => new Promise(r => setTimeout(r, 0));
@@ -19,7 +20,7 @@ const tick = () => new Promise(r => setTimeout(r, 0));
  * Greedy set-cover placement + one local refinement pass.
  * opts: { band, req (dBm), reqAt (optional per-point requirement), target (0..1), maxAps, keep (bool), modelId,
  *         k (1 = one AP must reach the requirement, 2 = two APs: for roaming / voice),
- *         spacing (px, minimum distance between APs, 0 = off), wallGap (px, keep APs this far from walls) }
+ *         spacing (px, minimum distance between APs, 0 = off, "auto" = from the AP's reach), wallGap (px, keep APs this far from walls) }
  * Returns { aps: [{x, y}], coverage, evaluated }.
  */
 async function autoPlace(project, opts, onProgress = () => {}) {
@@ -56,7 +57,7 @@ async function autoPlace(project, opts, onProgress = () => {}) {
   const gap = Math.max(0, +opts.wallGap || 0);
   const nearWall = (x, y) => gap > 0 && project.walls.some(w => segDist(x, y, w.x1, w.y1, w.x2, w.y2) < gap);
   for (let y = box.y0 + step / 2; y < box.y1; y += step) for (let x = box.x0 + step / 2; x < box.x1; x += step) if (inAreas(project, x, y) && !nearWall(x, y)) cands.push({ x, y });
-  if (!nc || !cands.length) return { aps: [], coverage: 0, evaluated: 0 };
+  if (!nc || !cands.length) return { aps: [], coverage: 0, evaluated: 0, spacing: 0 };
 
   const hintPx = Math.max(1.5 / mpp, cell * 2);     // coarse corner-path hints: fast, close enough to rank candidates
   for (const s of existing) ensureHint(rf, s, project.plan, hintPx);
@@ -68,7 +69,7 @@ async function autoPlace(project, opts, onProgress = () => {}) {
   const kept = () => opts.keep ? existing : others;
   fill(cover, cover2, kept());
   // minimum distance between APs on this floor (kept ones included)
-  const spacing = Math.max(0, +opts.spacing || 0);
+  let spacing = Math.max(0, +opts.spacing || 0);
   const fixedXY = opts.keep ? project.aps.map(a => ({ x: a.x, y: a.y })) : [];
   const tooClose = (cd, list) => spacing > 0 && list.some(q => q !== cd && Math.hypot(q.x - cd.x, q.y - cd.y) < spacing);
 
@@ -81,6 +82,14 @@ async function autoPlace(project, opts, onProgress = () => {}) {
     for (let i = 0; i < nc; i++) v[i] = sourceRssi(rf, src, cells[2 * i], cells[2 * i + 1], floor);
     cands[k].v = v;
     if (k % 4 === 0) { onProgress(0.85 * k / cands.length); await tick(); }
+  }
+
+  // "auto" spacing: APs closer than half the radius one AP really covers here (walls included)
+  // overlap so much that the second one adds little but co-channel interference. Kept within
+  // 5..12 m: never stacked side by side, never so far apart that two-AP roaming cannot work.
+  if (opts.spacing === "auto") {
+    const r = cands.map(cd => { let n = 0; for (let i = 0; i < nc; i++) if (cd.v[i] >= reqC[i]) n++; return Math.sqrt(n * cell * cell / Math.PI); }).sort((a, b) => a - b);
+    spacing = Math.min(12 / mpp, Math.max(5 / mpp, 0.5 * r[r.length >> 1]));
   }
 
   const meets = (c1, c2) => { let m = 0; for (let i = 0; i < nc; i++) if (kth(c1, c2, i) >= reqC[i]) m++; return m / nc; };
@@ -132,7 +141,7 @@ async function autoPlace(project, opts, onProgress = () => {}) {
     coverage = meets(cover, cover2);
   }
   onProgress(1);
-  return { aps: placed.map(q => ({ x: q.x, y: q.y })), coverage, evaluated: cands.length };
+  return { aps: placed.map(q => ({ x: q.x, y: q.y })), coverage, evaluated: cands.length, spacing };
 }
 
 // distance from a point to a segment (px)

@@ -115,7 +115,7 @@ function renderAutoPlanner() {
           <label class="row"><span>${t("autoSig")}</span><select data-o="sig">${opt("auto", tf("autoSigReq", { r: reqDbm() }), o.sig)}${AUTO_SIGS.map(v => opt(v, `${v} dBm`, o.sig)).join("")}</select></label>
           <label class="row"><span>${t("aiTarget")}</span><select data-o="target">${[0.8, 0.9, 0.95, 0.99].map(v => opt(v, Math.round(v * 100) + "%", o.target)).join("")}</select></label>
           <label class="row"><span>${t("aiMaxAps")}</span><input type="number" data-o="maxAps" min="1" max="50" value="${o.maxAps}"></label>
-          <label class="row"><span>${t("autoSpacing")}</span><select data-o="spacing">${AUTO_SPACINGS.map(v => opt(v, v ? `${v} m` : t("autoOff"), o.spacing)).join("")}</select></label>
+          <label class="row"><span>${t("autoSpacing")}</span><select data-o="spacing">${AUTO_SPACINGS.map(v => opt(v, v === "auto" ? t("autoShort") : v ? `${v} m` : t("autoOff"), o.spacing)).join("")}</select></label>
           <label class="row"><span>${t("autoGap")}</span><select data-o="wallGap">${AUTO_GAPS.map(v => opt(v, v ? `${v} m` : t("autoOff"), o.wallGap)).join("")}</select></label>
           <label class="row check"><span>${t("aiKeep")}</span><input type="checkbox" data-o="keep" ${o.keep ? "checked" : ""}></label>
           <label class="row check"><span>${t("autoChans")}</span><input type="checkbox" data-o="chans" ${o.chans ? "checked" : ""}></label>
@@ -174,6 +174,7 @@ function wirePlanner(box) {
     if (inp.type === "checkbox") o[k] = inp.checked;
     else if (k === "band") o.band = inp.value;
     else if (k === "sig") o.sig = inp.value === "auto" ? "auto" : +inp.value;
+    else if (k === "spacing") o.spacing = inp.value === "auto" ? "auto" : +inp.value;
     else if (k === "maxAps") o.maxAps = Math.max(1, Math.min(50, Math.round(+inp.value) || 12));
     else o[k] = +inp.value;
     save(); renderAutoOpts();
@@ -205,7 +206,7 @@ async function runAutoPlan() {
     const res = await autoPlace(project, {
       band, req: fixed ? o.sig : reqDbm(), reqAt: fixed ? null : areaReqAt, target: o.target,
       maxAps: o.maxAps, keep: o.keep, modelId: project.newApModel, k: o.k, over,
-      spacing: o.spacing / project.mPerPx, wallGap: o.wallGap / project.mPerPx,
+      spacing: o.spacing === "auto" ? "auto" : o.spacing / project.mPerPx, wallGap: o.wallGap / project.mPerPx,
     }, p => { if (bar) bar.firstElementChild.style.width = (p * (o.cap ? 70 : 100)).toFixed(0) + "%"; });
     if (!res.aps.length) { flash(t("aiNoGain")); return; }
     pushHistory();

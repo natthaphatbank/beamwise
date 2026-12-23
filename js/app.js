@@ -2598,8 +2598,11 @@ function cleanAuto(a) {
     k: +a.k === 2 ? 2 : 1,
     maxAps: Math.max(1, Math.min(50, Math.round(numOr(a.maxAps, d.maxAps)))),
     keep: !!a.keep,
-    spacing: AUTO_SPACINGS.includes(+a.spacing) ? +a.spacing : d.spacing,
-    wallGap: AUTO_GAPS.includes(+a.wallGap) ? +a.wallGap : d.wallGap,
+    // v2: spacing "auto" and 0.5 m from walls became the defaults; older files saved "off" (0)
+    // as the default only, so they move to the new ones once
+    spacing: a.spacing === "auto" || (a.v !== 2 && !+a.spacing) ? "auto" : AUTO_SPACINGS.includes(+a.spacing) ? +a.spacing : d.spacing,
+    wallGap: a.v !== 2 && !+a.wallGap ? d.wallGap : AUTO_GAPS.includes(+a.wallGap) ? +a.wallGap : d.wallGap,
+    v: 2,
     chans: a.chans == null ? d.chans : !!a.chans,
     w5: a.w5 === "keep" || WIDTHS["5"].includes(+a.w5) ? (a.w5 === "keep" ? "keep" : +a.w5) : d.w5,
     w6: WIDTHS["6"].includes(+a.w6) ? +a.w6 : "keep",
