@@ -950,20 +950,21 @@ function solidHeatBox(project) {
   return projectAreas(project).length || project.walls.length ? buildingBox(project) : null;
 }
 
-// Signal colour scale (dBm -> rgb): flat 5 dB steps, so the plan shows clear bands
-// the way survey tools do instead of a smooth blend. Each stop covers [db, next stronger stop).
+// Signal colour scale (dBm -> rgb), laid out like the Ekahau 5 GHz best-practice scale: saturated
+// yellow to green from -67 dBm (the usual VoIP / video requirement) up, orange to red below it in flat bands, so the
+// plan shows clear contours the way survey tools do. Each stop covers [db, next stronger stop).
 const SIGNAL_STOPS = [
-  { db: -35, rgb: [0, 190, 60],   key: "sGood",  label: "≥ -35" },
-  { db: -40, rgb: [40, 205, 40],  key: "sGood",  label: "-40" },
-  { db: -45, rgb: [100, 220, 20], key: "sGood",  label: "-45" },
-  { db: -50, rgb: [160, 235, 0],  key: "sGood",  label: "-50" },
-  { db: -55, rgb: [215, 245, 0],  key: "sGood",  label: "-55" },
-  { db: -60, rgb: [255, 240, 0],  key: "sGood2", label: "-60" },
-  { db: -65, rgb: [255, 205, 0],  key: "sOk",    label: "-65" },
-  { db: -70, rgb: [255, 160, 0],  key: "sOk",    label: "-70" },
-  { db: -75, rgb: [255, 115, 0],  key: "sWeak",  label: "-75" },
-  { db: -80, rgb: [245, 70, 20],  key: "sWeak",  label: "-80" },
-  { db: -85, rgb: [220, 30, 30],  key: "sBad",   label: "-85" },
+  { db: -30, rgb: [0, 200, 0],     key: "sGood",  label: "≥ -30" },
+  { db: -35, rgb: [0, 220, 0],     key: "sGood",  label: "-35" },
+  { db: -40, rgb: [50, 230, 0],    key: "sGood",  label: "-40" },
+  { db: -45, rgb: [100, 235, 0],   key: "sGood",  label: "-45" },
+  { db: -50, rgb: [150, 240, 0],   key: "sGood",  label: "-50" },
+  { db: -55, rgb: [195, 245, 0],   key: "sGood2", label: "-55" },
+  { db: -60, rgb: [235, 245, 0],   key: "sGood2", label: "-60" },
+  { db: -67, rgb: [255, 225, 0],   key: "sGood2", label: "-67" },
+  { db: -75, rgb: [255, 150, 0],   key: "sOk",    label: "-75" },
+  { db: -80, rgb: [255, 85, 0],    key: "sWeak",  label: "-80" },
+  { db: -85, rgb: [230, 20, 20],   key: "sBad",   label: "-85" },
 ];
 
 function signalColor(db) {

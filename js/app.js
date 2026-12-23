@@ -39,7 +39,7 @@ function newProject() {
     probes: [],                    // signal check pins {id, x, y}
     calib: null,                   // fitted model correction {n, off24, off5, off6, ...} or null
     settings: {
-      band: "5", env: 0, opacity: 0.75,   // env 0 = free space (n 2.0) + walls, as Ekahau
+      band: "5", env: 0, opacity: 0.85,   // env 0 = free space (n 2.0) + walls, as Ekahau
       minDbm: "auto",              // display floor: "auto" = requirement - 15 dB
       req: "auto",                 // required RSSI: "auto" = by building type
       capNbtc: true,               // apply the country's power limits (REG in radio.js)
