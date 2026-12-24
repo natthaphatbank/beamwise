@@ -14,5 +14,10 @@
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "store/plan.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide", "label": "Wi-Fi signal heatmap on a floor plan" },
+    { "src": "store/3d.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide", "label": "3D view of walls, access points and signal" },
+    { "src": "store/auto.png", "sizes": "1920x1080", "type": "image/png", "form_factor": "wide", "label": "Automatic access point placement" }
   ]
 }

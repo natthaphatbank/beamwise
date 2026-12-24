@@ -326,8 +326,9 @@
 .auto-planner { width: min(820px, 100%); }
 .ap-plan-h { text-transform: uppercase; letter-spacing: .06em; font-size: 15px; }
 .ap-plan-lead { max-width: 64ch; }
-.ap-plan-main { display: grid; gap: 8px; max-width: 420px; margin: 6px 0 14px; }
+.ap-plan-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; max-width: 420px; margin: 6px 0 14px; }
 .ap-plan-main p { margin: 0; }
+.ap-plan-main select { width: 100%; }
 .ap-plan-lbl { font-weight: 600; font-size: 13px; }
 .ap-plan-main .link-btn { justify-self: start; font-size: 13px; }
 .pl-sub { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
