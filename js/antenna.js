@@ -201,7 +201,7 @@ function cleanPatterns(P) {
   if (!P || typeof P !== "object") return null;
   const out = {};
   for (const [id, bands] of Object.entries(P).slice(0, 300)) {
-    if (!bands || typeof bands !== "object") continue;
+    if (!bands || typeof bands !== "object" || !modelKey(id, "")) continue;   // "__proto__" would write to every object
     for (const b of BAND_LIST) {
       const e = bands[b];
       if (!e || !Array.isArray(e.h) || !Array.isArray(e.v) || e.h.length !== 360 || e.v.length !== 360) continue;

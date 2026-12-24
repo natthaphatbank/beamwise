@@ -341,7 +341,8 @@ const AP_MODELS = [
   return { id, brand, model, std, tx24, tx5, gain24, gain5, tx6: tx6 ?? tx5 - 1, gain6: gain6 ?? gain5 };
 });
 
-const AP_BY_ID = Object.fromEntries(AP_MODELS.map(m => [m.id, m]));
+// no prototype: an id like "constructor" from a project file must find nothing
+const AP_BY_ID = Object.assign(Object.create(null), Object.fromEntries(AP_MODELS.map(m => [m.id, m])));
 if (Object.keys(AP_BY_ID).length !== AP_MODELS.length) console.warn("catalog.js: duplicate AP model id");
 
 // Thai NBTC EIRP caps (dBm). 5 GHz: 5150–5350 MHz (ch 36–64) 200 mW; 5470–5850 MHz (ch 100+) 1 W.

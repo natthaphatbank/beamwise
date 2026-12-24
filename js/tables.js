@@ -116,7 +116,7 @@ function cleanBom(b) {
   if (!b || typeof b !== "object") return null;
   const n = (v, d, lo = 0, hi = 1e9) => { const x = +v; return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
   const prices = {};
-  if (b.prices && typeof b.prices === "object") for (const [k, v] of Object.entries(b.prices).slice(0, 500)) prices[String(k).slice(0, 80)] = n(v, 0);
+  if (b.prices && typeof b.prices === "object") for (const [k, v] of Object.entries(b.prices).slice(0, 500)) if (modelKey(k, "")) prices[String(k).slice(0, 80)] = n(v, 0);
   return {
     currency: strOr(b.currency, "THB", 8) || "THB", vat: n(b.vat, 7, 0, 100), cablePerAp: n(b.cablePerAp, 30, 0, 1000), prices,
     lines: (Array.isArray(b.lines) ? b.lines : []).filter(l => l && typeof l === "object").slice(0, 100).map(l => ({

@@ -3,7 +3,7 @@
 // Build stamp, the same as <html data-build> in index.html: change both on every release that
 // changes the page. An old index.html from a cache next to a new app.js (or the other way round)
 // leaves controls empty, so a mismatch reloads the page once from the network.
-const BUILD = "2026-12-22c";
+const BUILD = "2026-12-24a";
 (function checkBuild() {
   const page = document.documentElement.dataset.build || "";
   const key = "bw-build-reload";
@@ -372,6 +372,12 @@ function drawWaves(c, px) {
 }
 
 // Draws the scene into any context. px = size of one screen pixel in world units.
+// Plan px between grid lines: 1 m, or 10 m, 100 m … so that no plan needs more than 1000 lines a side.
+function gridStep(W, H, mPerPx) {
+  let step = 1 / mPerPx;
+  while (Math.max(W, H) / step > 1000) step *= 10;
+  return step;
+}
 function drawScene(c, px, { interactive = true, theme = uiTheme } = {}) {
   P = CANVAS_THEMES[theme] || CANVAS_THEMES.light;
   const { width: W, height: H } = project.plan;
@@ -382,7 +388,7 @@ function drawScene(c, px, { interactive = true, theme = uiTheme } = {}) {
   } else {
     c.fillStyle = P.plan;
     c.fillRect(0, 0, W, H);
-    const step = 1 / project.mPerPx;              // 1 m grid
+    const step = gridStep(W, H, project.mPerPx);  // 1 m grid (coarser on huge plans)
     c.strokeStyle = P.grid;
     c.lineWidth = px;
     c.beginPath();
@@ -1570,14 +1576,14 @@ function wireModelSearch(input, select, getSelected, withCustom, extraTop = "") 
 }
 
 // ---------- user-defined AP models ----------
-// Kept in this browser (wpth-custom-models) and copied into each saved project, so a project
-// opened on another computer brings its models along (and adds them to that browser's list).
+// Kept in this browser (wpth-custom-models). A saved project carries the ones it uses, so it opens
+// correctly on another computer; that browser keeps them only if its user adds them here.
 const CUSTOM_KEY = "wpth-custom-models";
 const WIFI_STDS = ["Wi-Fi 4", "Wi-Fi 5", "Wi-Fi 6", "Wi-Fi 6E", "Wi-Fi 7"];
 // Custom models arrive from project files and localStorage: keep known fields with the right types.
 function cleanModel(m) {
   if (!m || typeof m !== "object") return null;
-  const id = strOr(m.id, "", 64), model = strOr(m.model, "", 80);
+  const id = modelKey(strOr(m.id, "", 64), ""), model = strOr(m.model, "", 80);
   if (!id || !model) return null;
   const n = v => { const x = +v; return Number.isFinite(x) ? x : 0; };
   return { id, brand: strOr(m.brand, "", 60), model, std: WIFI_STDS.includes(m.std) ? m.std : "Wi-Fi 6",
@@ -1597,10 +1603,22 @@ function registerCustomModels(list) {
     AP_BY_ID[spec.id] = spec;
   }
 }
-function mergeIntoLibrary(list) {
-  const lib = customLibrary();
-  for (const m of list || []) if (m && m.id && !lib.some(x => x.id === m.id)) lib.push(m);
-  saveCustomLibrary(lib);
+// Back to this browser's own models only: models that came with the previous project file go away.
+function resetCustomModels() {
+  for (let i = AP_MODELS.length - 1; i >= 0; i--) if (AP_MODELS[i].custom) { delete AP_BY_ID[AP_MODELS[i].id]; AP_MODELS.splice(i, 1); }
+  registerCustomModels(customLibrary());
+}
+// Models a project file brings along: usable while it is open, kept in this browser only when the
+// user adds them (model manager). A model of the user's own with the same id wins.
+function useProjectModels(list) {
+  resetCustomModels();
+  const mine = new Set(customLibrary().map(m => m.id));
+  registerCustomModels(list.filter(m => !mine.has(m.id)));
+}
+// What a saved project carries: only the custom models it uses, never the whole private list.
+function usedCustomModels() {
+  const used = new Set(allApRows().map(r => r.ap.model).concat(project.newApModel));
+  return AP_MODELS.filter(m => m.custom && used.has(m.id)).map(plainModel);
 }
 const plainModel = m => ({ id: m.id, brand: m.brand, model: m.model, std: m.std, tx24: m.tx24, tx5: m.tx5, tx6: m.tx6, gain24: m.gain24, gain5: m.gain5, gain6: m.gain6 });
 
@@ -1609,12 +1627,13 @@ function openModelManager(prefillId) {
   const stds = WIFI_STDS;
   const render = () => {
     const lib = customLibrary();
+    const fromFile = AP_MODELS.filter(m => m.custom && !lib.some(x => x.id === m.id)).map(plainModel);
     openModal(`<h2>${t("manageModels").replace(/^\+\s*/, "")}</h2>
       <p>${t("customModelsHelp")}</p>
-      ${lib.length ? `<table class="calib-tbl model-tbl"><thead><tr><th>${t("brandLbl")}</th><th>${t("apModel")}</th><th>Std</th>
+      ${lib.length || fromFile.length ? `<table class="calib-tbl model-tbl"><thead><tr><th>${t("brandLbl")}</th><th>${t("apModel")}</th><th>Std</th>
         <th>Tx 2.4/5/6<br><span class="u">dBm</span></th><th>Gain 2.4/5/6<br><span class="u">dBi</span></th><th></th></tr></thead><tbody>
-        ${lib.map(m => `<tr><td>${esc(m.brand)}</td><td>${esc(m.model)}</td><td>${esc(m.std)}</td><td>${esc(m.tx24)} / ${esc(m.tx5)} / ${esc(m.tx6 || 0)}</td><td>${esc(m.gain24)} / ${esc(m.gain5)} / ${esc(m.gain6 || 0)}</td>
-          <td><button class="link-btn danger" data-del="${esc(m.id)}">${t("deleteShort")}</button></td></tr>`).join("")}</tbody></table>`
+        ${[...lib, ...fromFile].map((m, i) => `<tr><td>${esc(m.brand)}</td><td>${esc(m.model)}</td><td>${esc(m.std)}</td><td>${esc(m.tx24)} / ${esc(m.tx5)} / ${esc(m.tx6 || 0)}</td><td>${esc(m.gain24)} / ${esc(m.gain5)} / ${esc(m.gain6 || 0)}</td>
+          <td>${i < lib.length ? `<button class="link-btn danger" data-del="${esc(m.id)}">${t("deleteShort")}</button>` : `<button class="link-btn" data-keep="${esc(m.id)}">+ ${t("addModel")}</button>`}</td></tr>`).join("")}</tbody></table>`
         : `<p class="unit">${t("noCustomModels")}</p>`}
       <h3 class="modal-sub">${t("addModel")}</h3>
       <div class="model-form">
@@ -1632,6 +1651,11 @@ function openModelManager(prefillId) {
       <div class="btns inline"><button data-act="close">${t("close")}</button><button class="primary" data-act="add">${t("addModel")}</button></div>`, null, "wide");
     const box = $("#modalBox");
     box.querySelector('[data-act="close"]').onclick = closeModal;
+    box.querySelectorAll("[data-keep]").forEach(b => b.onclick = () => {
+      const m = fromFile.find(x => x.id === b.dataset.keep);
+      if (m) saveCustomLibrary([...customLibrary(), m]);
+      render();
+    });
     box.querySelectorAll("[data-del]").forEach(b => b.onclick = () => {
       const id = b.dataset.del;
       saveCustomLibrary(customLibrary().filter(m => m.id !== id));
@@ -1639,7 +1663,6 @@ function openModelManager(prefillId) {
       if (i >= 0) AP_MODELS.splice(i, 1);
       delete AP_BY_ID[id];                       // APs using it keep their values and show as "Custom"
       if (project.newApModel === id) project.newApModel = "generic-ax";
-      project.customModels = customLibrary();
       render(); renderPanel(); renderAiModel(); scheduleAutosave();
     });
     box.querySelector('[data-act="add"]').onclick = () => {
@@ -1650,7 +1673,6 @@ function openModelManager(prefillId) {
                   tx24: num("#cmTx24"), tx5: num("#cmTx5"), tx6: num("#cmTx6"), gain24: num("#cmG24"), gain5: num("#cmG5"), gain6: num("#cmG6") };
       saveCustomLibrary([...customLibrary(), m]);
       registerCustomModels([m]);
-      project.customModels = customLibrary();
       project.newApModel = m.id;
       flash(tf("modelAdded", { m: `${m.brand} ${m.model}` }));
       render(); renderPanel(); renderAiModel(); scheduleAutosave();
@@ -2701,7 +2723,7 @@ const stamp = () => new Date().toISOString().slice(0, 16).replace(/[-:T]/g, "");
 
 function saveProject() {
   syncActive();
-  project.customModels = customLibrary();
+  project.customModels = usedCustomModels();
   markSaved();
   download(new Blob([JSON.stringify(project)], { type: "application/json" }), `beamwise-project-${stamp()}.json`);
   flash(t("saved"));
@@ -2715,6 +2737,11 @@ function strOr(v, d = "", max = 120) { return typeof v === "string" ? v.slice(0,
 function chOr(v) { return v == null || v === "" ? null : numOr(v, null); }
 // Only a key the table really defines: "constructor" or "__proto__" from a crafted file must not pass.
 function own(o, k) { return (typeof k === "string" || typeof k === "number") && Object.prototype.hasOwnProperty.call(o, k); }
+// Model ids are used as object keys: refuse the names every object has.
+function modelKey(id, d = "custom") { return id in Object.prototype ? d : id; }
+// Limits far above any real plan; they keep a damaged or crafted file from freezing the page.
+const PLAN_MAX_PX = 20000, COORD_MAX = 1e5, MPP_MIN = 1e-5, MPP_MAX = 20, PROJECT_MAX_BYTES = 300e6;
+function posOr(v) { return Math.min(COORD_MAX, Math.max(-COORD_MAX, numOr(v, 0))); }
 // Multi-floor files: each floor is checked like a one-floor project; meta fields per floor.
 function sanitizeProject(data) {
   registerMaterials(cleanMaterials(data.materials));       // before the walls are checked: they may use them
@@ -2753,12 +2780,12 @@ function sanitizeOneFloor(data) {
   return {
     ...base,
     version: numOr(data.version, 1),
-    plan: { image: img, width: Math.max(1, numOr(plan.width, base.plan.width)), height: Math.max(1, numOr(plan.height, base.plan.height)) },
-    mPerPx: numOr(data.mPerPx, 0) > 0 ? +data.mPerPx : base.mPerPx,
+    plan: { image: img, width: Math.min(PLAN_MAX_PX, Math.max(1, numOr(plan.width, base.plan.width))), height: Math.min(PLAN_MAX_PX, Math.max(1, numOr(plan.height, base.plan.height))) },
+    mPerPx: numOr(data.mPerPx, 0) > 0 ? Math.min(MPP_MAX, Math.max(MPP_MIN, +data.mPerPx)) : base.mPerPx,
     scaleSet: !!data.scaleSet,
-    walls: arr(data.walls).map(w => ({ id: strOr(w.id, uid()), x1: numOr(w.x1, 0), y1: numOr(w.y1, 0), x2: numOr(w.x2, 0), y2: numOr(w.y2, 0),
+    walls: arr(data.walls).slice(0, 50000).map(w => ({ id: strOr(w.id, uid()), x1: posOr(w.x1), y1: posOr(w.y1), x2: posOr(w.x2), y2: posOr(w.y2),
                                       mat: own(MATERIALS, w.mat) ? w.mat : "brick" })),
-    aps: arr(data.aps).map(a => ({ id: strOr(a.id, uid()), name: strOr(a.name, "AP"), x: numOr(a.x, 0), y: numOr(a.y, 0), model: strOr(a.model, "custom"),
+    aps: arr(data.aps).slice(0, 5000).map(a => ({ id: strOr(a.id, uid()), name: strOr(a.name, "AP"), x: posOr(a.x), y: posOr(a.y), model: modelKey(strOr(a.model, "custom")),
                                    tx24: numOr(a.tx24, 0), tx5: numOr(a.tx5, 0), tx6: a.tx6 == null ? null : numOr(a.tx6, 0),
                                    gain24: numOr(a.gain24 ?? a.gain, 3), gain5: numOr(a.gain5 ?? a.gain, 3), gain6: numOr(a.gain6, 0),
                                    ch24: chOr(a.ch24), ch5: chOr(a.ch5), ch6: chOr(a.ch6),
@@ -2773,22 +2800,22 @@ function sanitizeOneFloor(data) {
                                    tags: arr(a.tags).slice(0, 30).map(g => ({ k: strOr(g?.k, "", 40), v: strOr(g?.v, "", 80) })).filter(g => g.k || g.v),
                                    az: numOr(a.az, 0), bw: Math.min(360, Math.max(10, numOr(a.bw, DEFAULT_BW))),
                                    tilt: Math.min(90, Math.max(-90, numOr(a.tilt, 0))), antenna: own(ANTENNAS, a.antenna) ? a.antenna : null })),
-    areas: arr(data.areas).map(a => ({ id: strOr(a.id, uid()), pts: arr(a.pts).map(p => ({ x: numOr(p.x, 0), y: numOr(p.y, 0) })),
+    areas: arr(data.areas).slice(0, 5000).map(a => ({ id: strOr(a.id, uid()), pts: arr(a.pts).slice(0, 5000).map(p => ({ x: posOr(p.x), y: posOr(p.y) })),
                                        name: strOr(a.name, "", 60), req: a.req == null || a.req === "auto" ? "auto" : Math.min(-30, Math.max(-95, numOr(a.req, -67))),
                                        devices: Math.min(5000, Math.max(0, Math.round(numOr(a.devices, 0)))),
                                        app: own(APP_PROFILES, a.app) ? a.app : "web", mbps: Math.min(1000, Math.max(0, numOr(a.mbps, 2))),
                                        reqSet: own(REQ_SETS, a.reqSet) ? a.reqSet : "project",
                                        ceil: a.ceil == null || a.ceil === "" ? null : Math.min(30, Math.max(2, numOr(a.ceil, 2.7))),
                                        mix: a.mix && typeof a.mix === "object" ? Object.fromEntries(DEVICE_KEYS.map(k => [k, Math.min(100, Math.max(0, numOr(a.mix[k], 0)))])) : null })),
-    notes: arr(data.notes).slice(0, 500).map(n => ({ id: strOr(n.id, uid()), x: numOr(n.x, 0), y: numOr(n.y, 0), text: strOr(n.text, "", 1000),
+    notes: arr(data.notes).slice(0, 500).map(n => ({ id: strOr(n.id, uid()), x: posOr(n.x), y: posOr(n.y), text: strOr(n.text, "", 1000),
       cat: own(NOTE_CATS, n.cat) ? n.cat : "info", photo: typeof n.photo === "string" && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(n.photo) && n.photo.length < 3e6 ? n.photo : null })),
-    openings: arr(data.openings).slice(0, 200).map(z => ({ id: strOr(z.id, uid()), pts: arr(z.pts).map(p => ({ x: numOr(p.x, 0), y: numOr(p.y, 0) })) })),
-    attens: arr(data.attens).map(z => ({ id: strOr(z.id, uid()), preset: own(ATTEN_PRESETS, z.preset) ? z.preset : "custom",
-                                         pts: arr(z.pts).map(p => ({ x: numOr(p.x, 0), y: numOr(p.y, 0) })),
+    openings: arr(data.openings).slice(0, 200).map(z => ({ id: strOr(z.id, uid()), pts: arr(z.pts).slice(0, 5000).map(p => ({ x: posOr(p.x), y: posOr(p.y) })) })),
+    attens: arr(data.attens).slice(0, 5000).map(z => ({ id: strOr(z.id, uid()), preset: own(ATTEN_PRESETS, z.preset) ? z.preset : "custom",
+                                         pts: arr(z.pts).slice(0, 5000).map(p => ({ x: posOr(p.x), y: posOr(p.y) })),
                                          db24: Math.min(20, Math.max(0, numOr(z.db24, 1))), db5: Math.min(20, Math.max(0, numOr(z.db5, 1.5))), db6: Math.min(20, Math.max(0, numOr(z.db6, 1.7))) })),
-    survey: arr(data.survey).map(p => ({ id: strOr(p.id, uid()), x: numOr(p.x, 0), y: numOr(p.y, 0), dbm: numOr(p.dbm, null),
+    survey: arr(data.survey).slice(0, 50000).map(p => ({ id: strOr(p.id, uid()), x: posOr(p.x), y: posOr(p.y), dbm: numOr(p.dbm, null),
                                          band: BAND_LIST.includes(p.band) ? p.band : "5" })),
-    probes: arr(data.probes).slice(0, 500).map(p => ({ id: strOr(p.id, uid()), x: numOr(p.x, 0), y: numOr(p.y, 0) })),
+    probes: arr(data.probes).slice(0, 500).map(p => ({ id: strOr(p.id, uid()), x: posOr(p.x), y: posOr(p.y) })),
     calib: cal && Number.isFinite(+cal.n) ? {
       n: +cal.n, off24: numOr(cal.off24, 0), off5: numOr(cal.off5, 0), off6: numOr(cal.off6, numOr(cal.off5, 0)),
       rmsBefore: numOr(cal.rmsBefore, null), rmsAfter: numOr(cal.rmsAfter, null),
@@ -2820,7 +2847,7 @@ function sanitizeOneFloor(data) {
     },
     reqCustom: data.reqCustom && typeof data.reqCustom === "object" ? Object.fromEntries(["signal", "snr", "rate", "aps", "cci", "sec"].map(k => [k, numOr(data.reqCustom[k], null)])) : null,
     newWallMat: own(MATERIALS, data.newWallMat) ? data.newWallMat : base.newWallMat,
-    newApModel: strOr(data.newApModel, base.newApModel),
+    newApModel: modelKey(strOr(data.newApModel, base.newApModel), base.newApModel),
     newAttenPreset: own(ATTEN_PRESETS, data.newAttenPreset) ? data.newAttenPreset : base.newAttenPreset,
     bom: cleanBom(data.bom),
     patterns: cleanPatterns(data.patterns),
@@ -2833,7 +2860,7 @@ function sanitizeOneFloor(data) {
 function loadProjectData(data) {
   if (!data || !data.plan || !Array.isArray(data.walls) || !Array.isArray(data.aps)) throw new Error("bad");
   project = sanitizeProject(data);
-  if (project.customModels.length) { mergeIntoLibrary(project.customModels); registerCustomModels(project.customModels); }
+  useProjectModels(project.customModels);
   for (const f of project.floors) (f.aps || []).forEach(normalizeAp);
   floorImgs.clear();
   renderFloorBar();
@@ -2852,6 +2879,7 @@ function loadProjectData(data) {
 // Open a saved project file, with the progress window.
 async function openProjectFile(file) {
   const done = await withLoading(file.name, async () => {
+    if (file.size > PROJECT_MAX_BYTES) throw loadError(t("badFile"));
     const txt = await readWithProgress(file, "text", 0.4);
     await loadingStep(t("loadProject"), 0.45);
     const data = JSON.parse(txt);
@@ -2976,6 +3004,7 @@ window.addEventListener("beforeunload", e => { if (isDirty()) { e.preventDefault
 function startBlank() {
   emptyDismissed = false;
   registerMaterials([]);
+  resetCustomModels();
   project = newProject(); planImg = null; selection = null; areaDraft = null; clearProbes(); undoStack = []; redoStack = [];
   renderFloorBar();
   View3D.reset();

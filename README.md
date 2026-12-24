@@ -90,7 +90,7 @@ Every start (opening the app or refreshing the page) is a blank project. Use **S
 
 Values are typical maximum conducted Tx power and antenna gain per band, approximated from public datasheets, so check them against the datasheet of the exact model and region before quoting. A model with Tx 0 on a band has no radio there.
 
-**Add your own model**: a model that isn't listed can be added from the model picker (**+ Add your own model**) with values from its datasheet. These models are kept in the browser, saved inside project files, and added to the list when someone opens such a file. A catalogue model can also be added with one line in `js/catalog.js`.
+**Add your own model**: a model that isn't listed can be added from the model picker (**+ Add your own model**) with values from its datasheet. These models are kept in the browser. A saved project carries only the ones it uses; whoever opens it can use them right away and add them to their own list from the same window. A catalogue model can also be added with one line in `js/catalog.js`.
 
 Each AP has a row per band with Tx power, antenna gain, channel and channel width (2.4 GHz: 20/40, 5 and 6 GHz: 20/40/80/160 MHz). Wi-Fi 6E and 7 models get a 6 GHz radio about 1 dB below their 5 GHz one, except the dual-band Wi-Fi 7 models (U7 Lite, U7 In-Wall, EAP723, RT-BE88U, Xiaomi BE7000, AirEngine 5773-21).
 
